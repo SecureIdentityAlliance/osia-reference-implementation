@@ -27,6 +27,7 @@ def request_confirmation(self,protocol,address,token,topicId, subscriptionId, po
              messageId="",
              subject="",
              confirmURL=sub_url,
+             subscribeURL=sub_url+'?token='+token,
              timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat())
     # headers
     h = {

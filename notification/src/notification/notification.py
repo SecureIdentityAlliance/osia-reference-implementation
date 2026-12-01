@@ -312,6 +312,6 @@ async def publish(request):
     for s_idx in range(R.llen('SUBSCRIPTIONS')):
         s = s_decode(R.lindex('SUBSCRIPTIONS',s_idx))
         if s['active'] and (s['topic']==t['name'] or s['topic']==t['uuid']):
-            notification.tasks.notify.delay(s['protocol'],s['address'],subject,body,t['uuid'], s['uuid'],s['policy'])
+            notification.tasks.notify.delay(s['protocol'],s['address'],subject,body,t['name'], s['uuid'],s['policy'])
             LM.mark("publish","OK")
     return web.Response(status=200, body="")

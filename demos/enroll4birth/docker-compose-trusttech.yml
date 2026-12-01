@@ -50,7 +50,7 @@ services:
       # XXX To be changed on site.
       # This is used to build the URL sent to the client for confirmation
       # It must be a valid address used by the client of the notification service to contact the notification service
-      ROOT_URL: "http://host.docker.internal/notification/"
+      ROOT_URL: "http://172.16.18.3/notification/"
       NOTIFICATION_LOGLEVEL: DEBUG
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -79,10 +79,10 @@ services:
       REDIS_URL: "redis://redis/1"
       ENROLLMENT_URL: "http://enrollment:8080/"
       # URL to real systems are routed through a local HAProxy
-      CR_URL: "http://host.docker.internal/cr/"
+      CR_URL: "http://host.docker.internal/cr/data-access/osia/"
       PR_URL: "http://host.docker.internal/pr/"
       ABIS_URL: "http://host.docker.internal/abis/"
-      CMS_URL: "http://host.docker.internal/cms/"
+      CMS_URL: "http://host.docker.internal/cms/IncapeServices/rest/osia/"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     links:

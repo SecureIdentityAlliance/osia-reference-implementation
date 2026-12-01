@@ -139,7 +139,7 @@ async def register_topic(app):
     except:
         logging.exception("Could not subscribe on topics CR and/or enrollment")
 
-
+import time
 # _____________________________________________________________________________
 @routes.post('/cr_event')
 @LM.timer("cr_event", ok_status, "error")
@@ -164,6 +164,7 @@ async def cr_event(request):
         logging.debug('Headers: '+str(request.headers))
         logging.debug(str(m))
         if m['subject']=='liveBirth':
+            time.sleep(10)
             event = json.loads(m['message'])
             logging.info("Live birth notification received from [%s] for uin [%s]", event['source'], event['uin'])
             transaction_id = event.get('transactionId', 'liveBirth')

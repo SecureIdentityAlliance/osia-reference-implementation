@@ -17,14 +17,12 @@ async def createCredentialRequest(url, transaction_id, enrollment_id, request, t
                                 params={'transactionId': transaction_id}) as resp:
             if resp.status == 201:
                 return True
-            if resp.status in [400, 404]:
-                logger.error("CMS::createCredentialRequest error %d with url %s", resp.status, resp.real_url)
-                return False
             try:
-                error = await resp.json()
+                error = await resp.text()
             except:
-                error = {'message': ''}
-            raise Exception("Could not create CredentialRequest:\n" + error['message'])
+                error = ""
+            logger.error("CMS::createCredentialRequest error %d with url %s: %s", resp.status, resp.real_url, error)
+            raise Exception("Could not create CredentialRequest:\n" + error)
 
 #______________________________________________________________________________
 def main(argv):
