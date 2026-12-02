@@ -94,7 +94,7 @@ To delete a record::
 
 Logs can be checked with::
 
-    docker logs -f enroll4birth-cr-1 | humanlog
+    docker logs -f enroll4birth-orhestrator-1 | humanlog
     
 Check the Population Registry content at http://localhost:9100/osia/pr
 

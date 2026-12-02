@@ -280,7 +280,7 @@ async def finalize_CB(enrollment_id, transaction_id, enrollment_type):
                 params = {'subject':'birthEnrollment'}
             async with clt_session.post(enrollment.args.notification_url+'v1/topics/'+enrollment.args.notification_topic+'/publish', 
                                         params=params,
-                                        json=dict(source="EnrollmentServer", enrollmentId=enrollment_id, transactionId=transaction_id),
+                                        json=dict(source="EnrollmentServer", enrollmentId=enrollment_id, transactionId=transaction_id[0:36]),
                                         ssl=get_notification_client_ssl_context()) as response:
                 if response.status == 200:
                     await response.read()

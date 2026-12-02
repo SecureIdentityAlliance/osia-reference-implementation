@@ -50,7 +50,7 @@ services:
       # XXX To be changed on site.
       # This is used to build the URL sent to the client for confirmation
       # It must be a valid address used by the client of the notification service to contact the notification service
-      ROOT_URL: "http://172.16.18.3/notification/"
+      ROOT_URL: "http://172.16.18.4/notification/"
       NOTIFICATION_LOGLEVEL: DEBUG
     extra_hosts:
       - "host.docker.internal:host-gateway"
