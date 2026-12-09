@@ -4,6 +4,7 @@ import logging
 import datetime
 
 import os
+import urllib.parse
 import requests
 from notification.celery import app
 
@@ -26,8 +27,7 @@ def request_confirmation(self,protocol,address,token,topicId, subscriptionId, po
              message="",
              messageId="",
              subject="",
-             confirmURL=sub_url,
-             subscribeURL=sub_url+'?token='+token,
+             subscribeURL=sub_url+'?' + urllib.parse.urlencode({'token':token}),
              timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat())
     # headers
     h = {
@@ -41,7 +41,7 @@ def request_confirmation(self,protocol,address,token,topicId, subscriptionId, po
             r.raise_for_status()
     except Exception as exc2:
         # error while sending the result
-        logging.exception("Unable to send the request for confirmation - will retry later")
+        logging.error("Unable to send the request for confirmation at %s - will retry later", address)
         raise self.retry(countdown=countdown,max_retries=max,exc=exc2)
 
 @app.task(bind=True)
@@ -67,6 +67,6 @@ def notify(self,protocol,address,subject,body,topicId, subscriptionId,policy):
             r.raise_for_status()
     except Exception as exc2:
         # error while sending the result
-        logging.exception("Unable to send the notification - will retry later")
+        logging.error("Unable to send the notification at %s - will retry later", address)
         raise self.retry(countdown=countdown,max_retries=max,exc=exc2)
 

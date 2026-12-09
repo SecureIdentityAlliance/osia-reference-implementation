@@ -35,12 +35,12 @@ async def CB(request):
         logging.info(str(m))
         token = m['token']
         async with aiohttp.ClientSession() as clt_session:
-            async with clt_session.get(m['confirmURL'], params={'token':token}, ssl=False) as response:
+            async with clt_session.get(m['subscribeURL'], ssl=False) as response:
                 if response.status == 200:
-                    logging.info("Confirmed subscription %s", m['confirmURL'])
+                    logging.info("Confirmed subscription %s", m['subscribeURL'])
                     await response.read()
                 else:
-                    logging.error("Failed to confirm subscription %s", m['confirmURL'])
+                    logging.error("Failed to confirm subscription %s", m['subscribeURL'])
                     return web.Response(status=400, body='')
     else:
         logging.info("Notification")
