@@ -1,7 +1,7 @@
 configargparse
 aiohttp
 livemetrics[aiohttp]
-
+Pillow
 python_dateutil
 redis
 #hiredis

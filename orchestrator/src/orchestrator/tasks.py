@@ -9,6 +9,9 @@ import asyncio
 import logging
 import io
 import datetime
+import base64
+
+import PIL.Image
 
 from orchestrator.celery import app
 from orchestrator.clients import enrollment, pr, cr, abis, cms, uin
@@ -178,9 +181,6 @@ def readParentIdentity_PR(self,ctx, url,enrollment_id, transaction_id):
         raise Exception("Could not read parent's identity")
 
 #______________________________________________________________________________
-# import base64
-# import io
-# import PIL.Image
 @app.task(bind=True)
 def createIdentity_PR(self,ctx, url,enrollment_id, transaction_id):
     logging.info("==> [%s] Creating identity in PR for enrollment %s", transaction_id, enrollment_id)
@@ -199,10 +199,13 @@ def createIdentity_PR(self,ctx, url,enrollment_id, transaction_id):
         identity['biometricData'] = list(filter(lambda x: x['biometricType']=='FACE', ctx.get('biometricData', [])))
 
         # reduce size of face image
-        # if identity['biometricData'] and identity['biometricData'][0].image:
-        #     bd = identity['biometricData'][0]
-        #     bdi = base64.b64decode(bd.image)
-        #     PIL.Image.open()
+        if identity['biometricData'] and 'image' in identity['biometricData'][0]:
+            bdi = base64.b64decode(identity['biometricData'][0]['image'])
+            img = PIL.Image.open(io.BytesIO(bdi))
+            img.thumbnail( (300,400) )
+            i = io.BytesIO()
+            img.save(i, 'JPEG')
+            identity['biometricData'][0]['image'] = base64.b64encode(i.getbuffer()).decode('latin-1')
 
         data = io.BytesIO(json.dumps(identity).encode('latin-1'))
         identity_id = ctx.get('identityId', None)
