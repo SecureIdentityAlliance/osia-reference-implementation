@@ -1,0 +1,19 @@
+# content file
+.coveragerc
+# docker-compose.yml
+# Dockerfile
+pyproject.toml
+requirements.txt
+setup.cfg
+setup.py
+conf/notification.cfg
+src/notification/notification.py
+src/notification/model.py
+src/notification/__init__.py
+src/notification/__main__.py
+tests/test_cmdline.py
+tests/test_monitoring.py
+tests/test_notification.py
+tests/TLS_CA/setup_CA.sh
+tests/__init__.py
+tox.ini

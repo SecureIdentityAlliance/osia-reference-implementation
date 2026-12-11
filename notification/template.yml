@@ -1,0 +1,13 @@
+---
+app: notification
+mod: notification
+author: Olivier Heurtier
+author_email: olivier.heurtier@secureidentityalliance.org
+license: Apache 2.0
+sql:
+  getters: {}
+  gauges:
+    topics: Topic
+    subscriptions: Subscription
+    events: Event
+openapi: 0

@@ -1,11 +1,57 @@
 
 import sys
+import json
+import time
 import logging
 import logging.handlers
 import configargparse
 
 import notification
 import notification.notification
+import notification.model
+
+# [---CUSTO---]
+# Additional imports/global vars
+# [---CUSTO---]
+
+# _____________________________________________________________________________
+class FormatterJSON(logging.Formatter):
+    """
+    Custom logging formatter to format as JSON the logs
+    """
+    def formatTime(self, record, datefmt=None):
+        ct = self.converter(record.created)
+        s = time.strftime("%Y-%m-%dT%H:%M:%S", ct)
+        s = '%s.%03d' % (s, record.msecs)
+        s += time.strftime("%z", ct)
+        return s
+
+    def format(self, record):
+        d = dict()
+        d['timestamp'] = self.formatTime(record)
+        d['logger'] = record.name
+        d['thread'] = record.threadName
+        d['level'] = record.levelname
+        d['message'] = record.getMessage()
+        if 'transactionId' in record.__dict__:
+            d['transactionId'] = record.transactionId
+        # [---CUSTO---]
+        # Customization of log content
+        # [---CUSTO---]
+        s = ''
+        if record.exc_info and not record.exc_text:
+                record.exc_text = self.formatException(record.exc_info)
+        if record.exc_text:
+            if not s.endswith("\n"):
+                s = s + "\n"
+            s = s + record.exc_text
+        if record.stack_info:
+            if not s.endswith("\n"):
+                s = s + "\n"
+            s = s + self.formatStack(record.stack_info)
+        if s:
+            d['stack_trace'] = s
+        return json.dumps(d)
 
 # _____________________________________________________________________________
 #
@@ -13,6 +59,9 @@ import notification.notification
 #
 # _____________________________________________________________________________
 def main(argv=sys.argv[1:]):
+    # [---CUSTO---]
+    # Preprocessing, for example to ensure backward compatibility
+    # [---CUSTO---]
 
     parser = configargparse.ArgumentParser(description='notification version ' + notification.__version__,
                                            default_config_files=['~/.notification.ini'],
@@ -26,7 +75,7 @@ def main(argv=sys.argv[1:]):
     parser.add_argument("-l", "--loglevel", default='INFO', dest='loglevel', env_var='NOTIFICATION_LOGLEVEL', help="Log level")
     parser.add_argument("-f", "--logfile", default=None, dest='logfile', env_var='NOTIFICATION_LOGFILE', help="Log file")
 
-    parser.add_argument("-M", "--max-size", type=int, dest='input_max_size', env_var='INPUT_MAX_SIZE',
+    parser.add_argument("-M", "--max-size", type=int, dest='input_max_size', env_var='NOTIFICATION_INPUT_MAX_SIZE',
                         default=10,
                         help="The buffer maximum size accepted (in MB)")
     parser.add_argument("--conf-directory", dest='conf_directory',
@@ -36,21 +85,33 @@ def main(argv=sys.argv[1:]):
                         help='Additional directory where configuration will be looked up. Last directory added will be searched first.')
 
     # arguments used for certificates
-    parser.add_argument("--server-certfile", dest='server_certfile', env_var='NOTIFICATION_CERTFILE',
+    parser.add_argument("--server-certfile", dest='server_certfile', env_var='NOTIFICATION_SERVER_CERTFILE',
                         default=None,
                         help='Path to a PEM formatted file containing the certificate identifying\nthis server')
-    parser.add_argument("--server-keyfile", dest='server_keyfile', env_var='NOTIFICATION_KEYFILE',
+    parser.add_argument("--server-keyfile", dest='server_keyfile', env_var='NOTIFICATION_SERVER_KEYFILE',
                         default=None,
                         help='The private key identifying this server.')
     parser.add_argument("--server-keyfile-password", dest='server_keyfile_password',
-                        env_var='NOTIFICATION_KEYFILE_PASSWORD',
+                        env_var='NOTIFICATION_SERVER_KEYFILE_PASSWORD',
                         default=None,
                         help='The password to access the private key')
     parser.add_argument("--server-ca-certfile", dest='server_ca_certfile',
-                        env_var='NOTIFICATION_CA_CERTFILE',
+                        env_var='NOTIFICATION_SERVER_CA_CERTFILE',
                         default=None,
                         help='Path to a PEM formatted file containing the certificates of the clients for mutual authent')
 
+    # Add arguments for clients
+      
+
+    
+    
+    parser.add_argument(      "--database-url", default="sqlite:///file:testdb?mode=memory&cache=shared&uri=true", dest='database_url', env_var='NOTIFICATION_DATABASE_URL', help="String to connect to the database")
+    parser.add_argument(      "--dont-create-schema", default=False, action='store_true', dest='dont_create_schema', help="Default is to create the schema in the database when connecting. Use this flag to disable this behavior")
+    parser.add_argument(      "--dump-schema", default=False, action='store_true', dest='dump_schema', help="Used to dump the DDL of the database schema")
+    
+
+    # [---CUSTO---]
+    # Additional arguments
     parser.add_argument("--redis-url", dest='redis_url',
                         env_var='REDIS_URL',
                         default='redis://localhost:6379/0',
@@ -60,22 +121,41 @@ def main(argv=sys.argv[1:]):
                         default='http://localhost:8080/',
                         type=lambda s: s+'/' if s and s[-1]!='/' else s,
                         help='The URL used to reach this service')
+    # [---CUSTO---]
 
     notification.args = parser.parse_args(argv)
     notification.args.conf_directory.reverse()
+    # [---CUSTO---]
+    # Extra argument processing
+    # [---CUSTO---]
 
     if notification.args.loglevel == 'DEBUG':
         print(parser.format_values())
 
-    logging.basicConfig(format='%(asctime)-15s %(levelname)s - %(message)s',    # NOSONAR
-                        level=logging.getLevelName(notification.args.loglevel))
-    logging.getLogger('notification').setLevel(logging.getLevelName(notification.args.loglevel))
+    # Configure logging
+    h = logging.StreamHandler(sys.stdout)
+    f = FormatterJSON()
+    h.setFormatter(f)
+    h.setLevel(logging.getLevelName(notification.args.loglevel))
+    logging.basicConfig(force=True,
+                        level=logging.getLevelName(notification.args.loglevel),
+                        handlers=[h])
     if notification.args.logfile:
         fh = logging.handlers.RotatingFileHandler(notification.args.logfile, maxBytes=1000000, backupCount=20)
         fh.setLevel(logging.getLevelName(notification.args.loglevel))
-        formatter = logging.Formatter('%(asctime)-15s %(levelname)s - %(message)s')
-        fh.setFormatter(formatter)
+        fh.setFormatter(f)
         logging.getLogger().addHandler(fh)
+
+    
+    if notification.args.dump_schema:
+        notification.model.dump()
+        return
+    notification.model.setup()
+    
+
+    # [---CUSTO---]
+    # Extra initialization
+    # [---CUSTO---]
 
     logging.info('Starting')
     notification.notification.serve()

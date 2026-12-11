@@ -8,11 +8,7 @@ import time
 import threading
 import asyncio
 import os
-import base64
-import json
-import logging
 
-import aiohttp
 from aiohttp import web
 
 import notification
@@ -21,11 +17,17 @@ import notification.notification
 
 LOOP = None
 PORT = '8080'
+HOSTNAME = 'localhost'
+
+# [---CUSTO---]
+# Custom code used for testing
+import json
+import logging
+import aiohttp
+
 MESSAGE = None
 
-routes = web.RouteTableDef()
-
-@routes.post('/test')
+@notification.notification.routes.post('/test')
 async def CB(request):
     body = await request.read()
     m = json.loads(body.decode('utf-8'))
@@ -33,7 +35,6 @@ async def CB(request):
     if m['type']=='SubscriptionConfirmation':
         logging.info("Confirming subscription")
         logging.info(str(m))
-        token = m['token']
         async with aiohttp.ClientSession() as clt_session:
             async with clt_session.get(m['subscribeURL'], ssl=False) as response:
                 if response.status == 200:
@@ -48,15 +49,15 @@ async def CB(request):
         global MESSAGE
         MESSAGE = m
     return web.Response(status=200, body='')
+# [---CUSTO---]
 
 async def runner():
     # Setup the global args variable (from the env variables)
     notification.__main__.main(['--do-not-start'])
     app = notification.notification.get_app()
-    app.add_routes(routes)
     runner = web.AppRunner(app)
     await runner.setup()
-    logging.info('port: %s', PORT)
+
     site = web.TCPSite(runner, 'localhost', int(PORT), reuse_address=True, ssl_context=notification.notification.get_ssl_context())
     await site.start()
 
@@ -96,20 +97,18 @@ class TestNotification(unittest.TestCase):
     @property
     def url(self):
         if notification.args.server_certfile:
-            return "https://localhost:"+PORT+"/"
+            return "https://" + os.environ.get('TEST_SERVER_HOSTNAME', HOSTNAME)+":"+os.environ.get('TEST_SERVER_PORT', PORT)+"/"
         else:
-            return "http://localhost:"+PORT+"/"
+            return "http://" + os.environ.get('TEST_SERVER_HOSTNAME', HOSTNAME)+":"+os.environ.get('TEST_SERVER_PORT', PORT)+"/"
 
     @property
     def mon_url(self):
         if int(os.environ.get('NOTIFICATION_MONITORING_PORT', 0))>0:
-            return "http://localhost:"+os.environ.get('NOTIFICATION_MONITORING_PORT')+"/"
+            return "http://" + os.environ.get('TEST_SERVER_HOSTNAME', HOSTNAME)+":"+os.environ.get('NOTIFICATION_MONITORING_PORT', PORT)+"/"
         else:
-            if notification.args.server_certfile:
-                return "https://localhost:"+PORT+"/"
-            else:
-                return "http://localhost:"+PORT+"/"
+            return self.url
 
+    # [---CUSTO---]
 
     @property
     def MESSAGE(self):
@@ -120,3 +119,5 @@ class TestNotification(unittest.TestCase):
     def MESSAGE(self, M):
         global MESSAGE
         MESSAGE = M
+
+    # [---CUSTO---]
