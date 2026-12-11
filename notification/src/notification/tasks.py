@@ -10,7 +10,7 @@ import aiohttp
 from notification.celery import app
 
 async def arequest_confirmation(protocol,address,token,topicId, subscriptionId, policy):
-    logging.info("arequest_confirmation: Parameters: %s",(protocol,address,token) )
+    logging.debug("arequest_confirmation: Parameters: %s",(protocol,address,token) )
 
     # Build confirmation URL
     sub_url = os.environ.get("ROOT_URL","http://localhost:8080")
@@ -77,7 +77,7 @@ def request_confirmation(self,protocol,address,token,topicId, subscriptionId, po
 
 @app.task(bind=True)
 def notify(self,protocol,address,subject,body,topicId, subscriptionId,policy):
-    logging.debug("Notify: Parameters: %s",(protocol, address, subject,body,policy) )
+    logging.info("Notify: Parameters: %s",(address, subject,body) )
     countdown,max = [int(x) for x in policy.split(',')]
     try:
         asyncio.run( anotify(protocol,address,subject, body, topicId, subscriptionId, policy) )

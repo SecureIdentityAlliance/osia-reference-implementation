@@ -51,13 +51,15 @@ services:
       # This is used to build the URL sent to the client for confirmation
       # It must be a valid address used by the client of the notification service to contact the notification service
       ROOT_URL: "http://172.16.18.4/notification/"
+      PR_DATABASE_URL: "postgresql+psycopg2://notif:NOTIFSecret@postgres/osiadb"
       NOTIFICATION_LOGLEVEL: DEBUG
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     links:
       - redis
+      - postgres
     depends_on:
       - redis
+      - postgres
+    restart: on-failure
 
   #
   # Middleware

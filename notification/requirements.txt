@@ -13,6 +13,5 @@ python_dateutil
 redis
 #hiredis
 celery[redis]
-requests
 supervisor
 # [---CUSTO---]
