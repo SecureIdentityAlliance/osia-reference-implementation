@@ -414,7 +414,7 @@ async def publish(request):
         # Record event in database
         ev = notification.model.Event(
             id=str(uuid.uuid1()),
-            topic=id,
+            topic=t.id,
             subject=subject,
             message=bodyb
         )
@@ -428,4 +428,68 @@ async def publish(request):
                     notification.tasks.notify.delay(s.protocol,s.address,subject,body,t.name, s.id,s.policy)
                 logging.debug('Notification triggered @%s', s.address)
     return web.Response(status=200, body="")
+
+# _____________________________________________________________________________
+# Extended services for admin
+# _____________________________________________________________________________
+
+# _____________________________________________________________________________
+@routes.post('/ext/subscriptions/{uuid}/switch')
+async def subscribe_switch(request):
+    uuid = request.match_info['uuid']
+
+    async with AsyncSession(notification.aengine) as session, session.begin():
+        res = await session.scalars(select(notification.model.Subscription))
+        for s in res.all():
+            if s.id==uuid:
+                if not s.active:
+                    # Activate the subscription & save
+                    s.active = True
+                    session.add(s)
+                    logging.debug('Subscription activated')
+                else:
+                    # Deactivate the subscription & save
+                    s.active = False
+                    session.add(s)
+                    logging.debug('Subscription deactivated')
+                return web.Response(status=200, body="")
+    return web.json_response(dict(code=0, message="Subscription not found"), status=404)
+
+# _____________________________________________________________________________
+@routes.get('/ext/events/{uuid}')
+async def events(request):
+    uuid = request.match_info['uuid']
+
+    E = []
+    async with AsyncSession(notification.aengine) as session, session.begin():
+        res = await session.scalars(select(notification.model.Event).where(notification.model.Event.topic==uuid))
+        for ev in res.all():
+            E.append( dict(
+                uuid=ev.id,
+                topic=ev.topic,
+                subject=ev.subject,
+                message=base64.b64encode(ev.message).decode('ascii')
+                ))
+    return web.json_response(E, status=200)
+
+# _____________________________________________________________________________
+@routes.post('/ext/events/{uuid}/resend')
+async def event_resend(request):
+    uuid = request.match_info['uuid']
+
+    async with AsyncSession(notification.aengine) as session, session.begin():
+        res = await session.scalars(select(notification.model.Event).where(notification.model.Event.id==uuid))
+        for ev in res.all():
+            t = await notification.model.Topic.afind_one(session, ev.topic)
+            body = ev.message.decode('latin-1')
+            for s in t.subscriptions:
+                if s.active:
+                    if 'TEST_MODE' in os.environ:
+                        await notification.tasks.anotify(s.protocol,s.address,ev.subject,body,t.name, s.id,s.policy)
+                    else:
+                        notification.tasks.notify.delay(s.protocol,s.address,ev.subject,body,t.name, s.id,s.policy)
+                    logging.debug('Notification triggered @%s', s.address)
+
+    return web.Response(status=200, body="")
+
 # [---CUSTO---]

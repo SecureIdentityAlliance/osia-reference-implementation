@@ -7,6 +7,9 @@ def get_url(name, default):
     u = u+'/' if u and u[-1]!='/' else u
     return u
 
+def notif_url():
+    return get_url('NOTIFICATION_URL', 'http://notification:8080/')
+
 def enr_url():
     return get_url('ENROLLMENT_URL', 'http://enrollment:8080/')
 

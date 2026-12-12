@@ -1,0 +1,48 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h3 class="title-deco-center">Topics Created</h3>
+
+<table class="table table-osia">
+    <thead>
+        <tr>
+            <th scope="col" class="col-3">UUID</th>
+            <th scope="col" class="col-1">Name</th>
+            <th scope="col" class="col-8">Subscriptions</th>
+        </tr>
+    </thead>
+    <tbody>
+      {% for topic in topics %}
+        <tr>
+            <td>{{topic.uuid}}</td>
+            <td><a href="{% url 'notification:events' topic.uuid %}">{{topic.name}}</a></td>
+            <td>
+
+                <table class="table table-osia">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="col-8">Address</th>
+                            <th scope="col" class="col-2">Policy</th>
+                            <th scope="col" class="col-2">Active</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for sub in topic.subscriptions %}
+                        <tr>
+                            <td>{{sub.address}}</td>
+                            <td>{{sub.policy}}</td>
+                            <td><a href="{% url 'notification:switch-subscription' sub.uuid %}" class="btn btn-secondary" role="button">{{sub.active}}</a></td>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+
+            </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+</table>
+
+<a href="{% url 'notification:index' %}" class="btn btn-primary" role="button">Refresh</a>
+
+{% endblock %}

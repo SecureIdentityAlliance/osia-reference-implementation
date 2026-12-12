@@ -1,17 +1,23 @@
 from django.urls import path, include
 
-import portal.views.pr
-import portal.views.enrollment
 import portal.views.osia
+import portal.views.notification
+import portal.views.enrollment
+import portal.views.pr
 
-pr_patterns = ([
-    path("", portal.views.pr.index, name="index"),
-    path("portrait/<str:person_id>/<str:identity_id>/", portal.views.pr.portrait, name="portrait"),
-    path("portrait-image/<str:person_id>/<str:identity_id>/", portal.views.pr.portrait_image, name="portrait-image"),
-    path("add_dummy", portal.views.pr.add_dummy, name="add_dummy"),
-    path("<str:person_id>/", portal.views.pr.person, name="person"),
+osia_patterns = ([
+    path("", portal.views.osia.index, name="index"),
 ],
-"pr",
+"osia",
+)
+
+notification_patterns = ([
+    path("", portal.views.notification.index, name="index"),
+    path("switch-sub/<str:uuid>", portal.views.notification.switch_subscription, name="switch-subscription"),
+    path("events/<str:uuid>", portal.views.notification.events, name="events"),
+    path("events-resend/<str:uuid>/<str:event_uuid>", portal.views.notification.event_resend, name="event-resend"),
+],
+"notification",
 )
 
 enrollment_patterns = ([
@@ -23,14 +29,19 @@ enrollment_patterns = ([
 "enrollment",
 )
 
-osia_patterns = ([
-    path("", portal.views.osia.index, name="index"),
+pr_patterns = ([
+    path("", portal.views.pr.index, name="index"),
+    path("portrait/<str:person_id>/<str:identity_id>/", portal.views.pr.portrait, name="portrait"),
+    path("portrait-image/<str:person_id>/<str:identity_id>/", portal.views.pr.portrait_image, name="portrait-image"),
+    path("add_dummy", portal.views.pr.add_dummy, name="add_dummy"),
+    path("<str:person_id>/", portal.views.pr.person, name="person"),
 ],
-"osia",
+"pr",
 )
 
 urlpatterns = [
-    path("enrollment/", include(enrollment_patterns, namespace="enrollment")),
     path("osia/", include(osia_patterns, namespace="osia")),
+    path("notification/", include(notification_patterns, namespace="notification")),
+    path("enrollment/", include(enrollment_patterns, namespace="enrollment")),
     path("pr/", include(pr_patterns, namespace="pr")),
 ]

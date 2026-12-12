@@ -12,7 +12,7 @@
     <div class="col-md-3">
         <div class="card">
         <div class="card-header">
-            Enrollment Server
+            <a href="{% url 'enrollment:index' %}">Enrollment Server</a>
             {% if enrollment.is_healthy %}
             <span class="badge bg-success">OK</span>
             {% else %}
@@ -46,7 +46,7 @@
     <div class="col-md-3">
         <div class="card">
         <div class="card-header">
-            Notification
+            <a href="{% url 'notification:index' %}">Notification</a>
             {% if notification.is_healthy %}
             <span class="badge bg-success">OK</span>
             {% else %}

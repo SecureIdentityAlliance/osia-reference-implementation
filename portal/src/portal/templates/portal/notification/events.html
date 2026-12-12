@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h3 class="title-deco-center">Events in Topic {{topic.name}}</h3>
+
+<table class="table table-osia">
+    <thead>
+        <tr>
+            <th scope="col" class="col-4">Subject</th>
+            <th scope="col" class="col-8">Message</th>
+        </tr>
+    </thead>
+    <tbody>
+      {% for event in events %}
+        <tr>
+            <td>{{event.subject}}</td>
+            <td>{{event.message}}
+                <a href="{% url 'notification:event-resend' topic.uuid event.uuid %}" class="btn btn-secondary">Resend</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+</table>
+
+<a href="{% url 'notification:index' %}" class="btn btn-primary" role="button">Back</a>
+
+{% endblock %}
