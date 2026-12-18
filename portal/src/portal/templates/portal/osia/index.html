@@ -63,7 +63,7 @@
     <div class="col-md-3">
         <div class="card">
         <div class="card-header">
-            Orchestrator
+            <a href="{% url 'orchestrator:index' %}">Orchestrator</a>
             {% if orchestrator.is_healthy %}
             <span class="badge bg-success">OK</span>
             {% else %}

@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<h3 class="title-deco-center">Tasks{% if wkf_id|default:"" != "" %} for Workflow {{ wkf_id }}{% endif %}</h3>
+
+<table class="table table-osia">
+    <thead>
+        <tr>
+            <th scope="col" class="col-3">ID</th>
+            <th scope="col" class="col-1">Name</th>
+            <th scope="col" class="col-2">Execution Status</th>
+            <th scope="col" class="col-2">Updated</th>
+            <th scope="col" class="col-1">Action</th>
+        </tr>
+    </thead>
+    <tbody>
+      {% for tk in tasks %}
+        <tr>
+            <td>{{tk.id}}</td>
+            <td>{{tk.name}}</td>
+            <td title="{% if tk.status == "EXCEPTION" %}{{tk.exception}}{% endif %}">{{tk.status}}
+            </td>
+            <td>{{tk.updated_ts}}</td>
+            <td>{% if tk.status == "SUSPENDED" %}<a href="{% url 'orchestrator:start-resume' tk.id %}" class="btn btn-secondary" role="button">Resume</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+</table>
+
+<a href="{% url 'orchestrator:index' %}" class="btn btn-primary" role="button">Workflows</a>
+<a href="" class="btn btn-primary" role="button">Refresh</a>
+
+{% endblock %}

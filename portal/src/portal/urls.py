@@ -4,6 +4,7 @@ import portal.views.osia
 import portal.views.notification
 import portal.views.enrollment
 import portal.views.pr
+import portal.views.orchestrator
 
 osia_patterns = ([
     path("", portal.views.osia.index, name="index"),
@@ -18,6 +19,15 @@ notification_patterns = ([
     path("events-resend/<str:uuid>/<str:event_uuid>", portal.views.notification.event_resend, name="event-resend"),
 ],
 "notification",
+)
+
+orchestrator_patterns = ([
+    path("", portal.views.orchestrator.index, name="index"),
+    path("tasks", portal.views.orchestrator.all_tasks, name="all-tasks"),
+    path("tasks/<str:id>", portal.views.orchestrator.tasks, name="tasks"),
+    path("start-resume/<str:id>", portal.views.orchestrator.start_resume, name="start-resume"),
+],
+"orchestrator",
 )
 
 enrollment_patterns = ([
@@ -42,6 +52,7 @@ pr_patterns = ([
 urlpatterns = [
     path("osia/", include(osia_patterns, namespace="osia")),
     path("notification/", include(notification_patterns, namespace="notification")),
+    path("orchestrator/", include(orchestrator_patterns, namespace="orchestrator")),
     path("enrollment/", include(enrollment_patterns, namespace="enrollment")),
     path("pr/", include(pr_patterns, namespace="pr")),
 ]
