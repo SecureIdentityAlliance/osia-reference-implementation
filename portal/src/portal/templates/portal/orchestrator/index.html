@@ -6,8 +6,10 @@
     <thead>
         <tr>
             <th scope="col" class="col-3">ID</th>
-            <th scope="col" class="col-1">Name</th>
+            <th scope="col" class="col-1">Workflow</th>
             <th scope="col" class="col-2">Business Status</th>
+            <th scope="col" class="col-1">UIN</th>
+            <th scope="col" class="col-2">Names</th>
             <th scope="col" class="col-2">Execution Status</th>
             <th scope="col" class="col-2">Updated</th>
             <th scope="col" class="col-1">Action</th>
@@ -18,11 +20,33 @@
         <tr>
             <td><a href="{% url 'orchestrator:tasks' wkf.id %}">{{wkf.id}}</a></td>
             <td>{{wkf.me.name}}</td>
-            <td>{{wkf.status}}</td>
-            <td title="{% if wkf.me.status == "SUSPENDED" %}{% with t=wkf.tasks|last %}{{t.name}}{% endwith %}{% endif %}{% if wkf.me.status == "EXCEPTION" %}{% if wkf.tasks|length == 0 %}{{wkf.me.exception}}{% else %}{% with t=wkf.tasks|last %}{{t.exception}}{% endwith %}{% endif %}{% endif %}">{{wkf.me.status}}
+            <td>{{wkf.status | default:"-" }}</td>
+            <td>{{wkf.context.UIN | default:"-" }}</td>
+            <td>{{wkf.context.lastName | default:"" }}, {{wkf.context.firstName | default:"" }}</td>
+            <td>{{wkf.me.status}}
+                {% if wkf.me.status == "DONE" %}
+                <span style="color: green" class="fa-solid fa-circle-check"></span>
+                {% endif %}
+
+                {% if wkf.me.status == "SUSPENDED" %}{% with t=wkf.tasks|last %}
+                <span style="color: yellow" class="fa-solid fa-circle-question" title="{{t.name}}"></span>
+                {% endwith %}{% endif %}
+
+                {% if wkf.me.status == "EXCEPTION" %}{% if wkf.tasks|length == 0 %}
+                <span style="color: orange" class="fa-solid fa-circle-exclamation" title="{{wkf.me.exception}}"></span>
+                {% else %}{% with t=wkf.tasks|last %}
+                <span style="color: orange" class="fa-solid fa-circle-exclamation" title="{{t.exception}}"></span>
+                {% endwith %}{% endif %}{% endif %}
+
+                {% if wkf.me.status == "ERROR" %}{% with t=wkf.tasks|last %}
+                <span style="color: red" class="fa-solid fa-triangle-exclamation" title="{{wkf.me.exception}}"></span>
+                {% endwith %}{% endif %}
             </td>
             <td>{{wkf.me.updated_ts}}</td>
-            <td>{% if wkf.me.status == "SUSPENDED" %}<a href="{% url 'orchestrator:start-resume' wkf.id %}" class="btn btn-secondary" role="button">Resume</a>{% endif %}</td>
+            <td>
+                {% if wkf.me.status == "SUSPENDED" %}<a href="{% url 'orchestrator:task-resume' wkf.id %}" class="btn btn-secondary" role="button">Resume</a>{% endif %}
+                {% if wkf.me.status == "EXCEPTION" %}<a href="{% url 'orchestrator:task-retry' wkf.id %}" class="btn btn-secondary" role="button">Retry</a>{% endif %}
+            </td>
         </tr>
       {% endfor %}
     </tbody>

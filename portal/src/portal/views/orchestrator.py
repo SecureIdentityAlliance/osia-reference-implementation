@@ -38,8 +38,11 @@ def tasks(request, id):
     # pprint.pprint(tasks)
     return render(request, "portal/orchestrator/tasks.html", dict(tasks=tasks, wkf_id=id))
 
-def start_resume(request, id):
+def task_resume(request, id):
     # XXX enter parameters
     req = requests.post(orch_url()+f"v1/orchestrator/{id}/resume", json={}, verify=False)
     return HttpResponseRedirect(reverse("orchestrator:index"))
 
+def task_retry(request, id):
+    req = requests.post(orch_url()+f"v1/orchestrator/{id}/retry", json={}, verify=False)
+    return HttpResponseRedirect(reverse("orchestrator:index"))

@@ -17,10 +17,24 @@
         <tr>
             <td>{{tk.id}}</td>
             <td>{{tk.name}}</td>
-            <td title="{% if tk.status == "EXCEPTION" %}{{tk.exception}}{% endif %}">{{tk.status}}
+            <td>{{tk.status}}
+                {% if tk.status == "DONE" %}
+                <span style="color: green" class="fa-solid fa-circle-check"></span>
+                {% endif %}
+
+                {% if tk.status == "SUSPENDED" %}
+                <span style="color: yellow" class="fa-solid fa-circle-question" title="{{tk.name}}"></span>
+                {% endif %}
+
+                {% if tk.status == "EXCEPTION" %}
+                <span style="color: orange" class="fa-solid fa-circle-exclamation" title="{{tk.exception}}"></span>
+                {% endif %}
             </td>
             <td>{{tk.updated_ts}}</td>
-            <td>{% if tk.status == "SUSPENDED" %}<a href="{% url 'orchestrator:start-resume' tk.id %}" class="btn btn-secondary" role="button">Resume</a>{% endif %}</td>
+            <td>
+                {% if tk.status == "SUSPENDED" %}<a href="{% url 'orchestrator:task-resume' tk.id %}" class="btn btn-secondary" role="button">Resume</a>{% endif %}
+                {% if tk.status == "EXCEPTION" %}<a href="{% url 'orchestrator:task-retry' tk.id %}" class="btn btn-secondary" role="button">Retry</a>{% endif %}
+            </td>
         </tr>
       {% endfor %}
     </tbody>
