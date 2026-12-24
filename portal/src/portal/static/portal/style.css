@@ -22,6 +22,11 @@ body {
 .table-osia th {
     color:white;
     background-color: #ad5389;
+    padding: .2rem .2rem !important;
+}
+
+.table-osia td {
+    padding: .1rem .1rem !important;
 }
 
 .title-deco-center {

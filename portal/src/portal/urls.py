@@ -25,6 +25,7 @@ orchestrator_patterns = ([
     path("", portal.views.orchestrator.index, name="index"),
     path("tasks", portal.views.orchestrator.all_tasks, name="all-tasks"),
     path("tasks/<str:id>", portal.views.orchestrator.tasks, name="tasks"),
+    path("delete/<str:id>", portal.views.orchestrator.delete, name="delete"),
     path("task-resume/<str:id>", portal.views.orchestrator.task_resume, name="task-resume"),
     path("task-retry/<str:id>", portal.views.orchestrator.task_retry, name="task-retry"),
 ],

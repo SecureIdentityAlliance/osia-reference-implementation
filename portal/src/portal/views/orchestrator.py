@@ -31,12 +31,18 @@ def all_tasks(request):
     return render(request, "portal/orchestrator/tasks.html", dict(tasks=tasks))
 
 def tasks(request, id):
-    req = requests.get(orch_url()+"v1/orchestrator/tasks", params=dict(id=id), verify=False)
+    req = requests.get(orch_url()+f"v1/orchestrator/{id}", verify=False)
     if req.status_code!=200:
         raise Exception("Failed to contact Orchestrator Server (HTTP code: %s)" % req.status_code)
-    tasks = req.json()
+    w = req.json()
     # pprint.pprint(tasks)
-    return render(request, "portal/orchestrator/tasks.html", dict(tasks=tasks, wkf_id=id))
+    return render(request, "portal/orchestrator/tasks.html", dict(tasks=w['tasks'], wkf_id=id))
+
+def delete(request, id):
+    req = requests.delete(orch_url()+f"v1/orchestrator/{id}", verify=False)
+    if req.status_code!=204:
+        raise Exception("Failed to contact Orchestrator Server (HTTP code: %s)" % req.status_code)
+    return HttpResponseRedirect(reverse("orchestrator:index"))
 
 def task_resume(request, id):
     # XXX enter parameters

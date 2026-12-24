@@ -44,8 +44,9 @@
             </td>
             <td>{{wkf.me.updated_ts}}</td>
             <td>
-                {% if wkf.me.status == "SUSPENDED" %}<a href="{% url 'orchestrator:task-resume' wkf.id %}" class="btn btn-secondary" role="button">Resume</a>{% endif %}
-                {% if wkf.me.status == "EXCEPTION" %}<a href="{% url 'orchestrator:task-retry' wkf.id %}" class="btn btn-secondary" role="button">Retry</a>{% endif %}
+                <a href="{% url 'orchestrator:delete' wkf.id %}"><span title="Delete" style="color: red" class="fa-solid fa-trash-can"></span></a>
+                {% if wkf.me.status == "SUSPENDED" %}<a href="{% url 'orchestrator:task-resume' wkf.id %}"><span style="color: green" class="fa-solid fa-repeat" title="Resume"></span></a>{% endif %}
+                {% if wkf.me.status == "EXCEPTION" %}<a href="{% url 'orchestrator:task-retry' wkf.id %}"><span style="color: orange" class="fa-solid fa-rotate-right" title="Retry"></span></a>{% endif %}
             </td>
         </tr>
       {% endfor %}
