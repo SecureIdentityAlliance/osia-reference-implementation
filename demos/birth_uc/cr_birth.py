@@ -123,11 +123,11 @@ def do_birth(args):
         "dateOfBirth": dob
     }
     with requests.get(args.pr_url+'v1/persons', params=params,**get_ssl_context()) as r:
-        assert 200 == r.status_code
-        if len(r.json()) > 0:
+        if r.status_code==200 and len(r.json()) > 0:
             logging.info("New born already in database")
             return
-        assert [] == r.json()
+        if r.status_code not in [200, 404]:
+            assert r.status_code == 404
     logging.info("New born not found in database")
 
     # get a new UIN for the child

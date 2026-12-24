@@ -130,7 +130,7 @@ services:
     environment:
       REDIS_URL: "redis://redis/0"
       ROOT_URL: "http://notification:8080/"
-      PR_DATABASE_URL: "postgresql+psycopg2://notif:NOTIFSecret@postgres/osiadb"
+      NOTIFICATION_DATABASE_URL: "postgresql+psycopg2://notif:NOTIFSecret@postgres/osiadb"
     links:
       - redis
       - postgres

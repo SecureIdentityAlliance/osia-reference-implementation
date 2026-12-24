@@ -2,29 +2,6 @@ services:
   #
   # OSIA Services
   #
-  enrollment:
-    build:
-      context: ../../enrollment
-      args:
-        D4R6Y: ${D4R6Y}
-        PIP_CONF: ${PIP_CONF}
-        APK_ARGS: ${APK_ARGS}
-    image: osia/enrollment
-    environment:
-      ENROLLMENT_CUSTO_FILENAME: "/custo/enrollment.yaml"
-      ENROLLMENT_NOTIFICATION_URL: "http://notification:8080/"
-      ENROLLMENT_DATABASE_URL: "postgresql+psycopg2://enrollment:EnrollmentSecret@postgres/osiadb"
-    volumes:
-      - ${PWD}/custo:/custo
-    ports:
-      - "8000:8080"
-    links:
-      - notification
-      - postgres
-    depends_on:
-      - notification
-      - postgres
-    restart: on-failure
   pr:
     build:
       context: ../../pr
@@ -68,10 +45,14 @@ services:
     environment:
       REDIS_URL: "redis://redis/0"
       ROOT_URL: "http://notification:8080/"
+      NOTIFICATION_DATABASE_URL: "postgresql+psycopg2://notif:NOTIFSecret@postgres/osiadb"
     links:
       - redis
+      - postgres
     depends_on:
       - redis
+      - postgres
+    restart: on-failure
 
   #
   # Middleware
@@ -86,27 +67,33 @@ services:
     image: osia/orchestrator
     ports:
       - "8040:8080"
+    volumes:
+      - ./custo/workflow.py:/opt/orchestrator/workflow.py
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      NOTIFICATION_URL: "http://notification:8080/"
-      MY_URL: "http://orchestrator:8080/"
-      REDIS_URL: "redis://redis/1"
+      ORCHESTRATOR_CUSTOM_MODULE: "workflow"
+      ORCHESTRATOR_DATABASE_URL: "postgresql+psycopg2://orchestrator:ORCHESTRATORSecret@postgres/osiadb"
+      ORCHESTRATOR_NOTIFICATION_URL: "http://notification:8080/"
+      # How to reach me from the notification engine
+      ORCHESTRATOR_MY_URL: "http://orchestrator:8080/"
+      # URL to the other subsystems
       CR_URL: "http://host.docker.internal:8080/"
+      UIN_URL: "http://uin:8080/"
       PR_URL: "http://pr:8080/"
     links:
       - notification
-      - redis
+      - postgres
     depends_on:
       - notification
-      - redis
+      - postgres
   #
   # Databases
   #
   redis:
     image: ${D4R6Y}redis:7.0.9-alpine
   postgres:
-    image: ${D4R6Y}postgres:18.4-alpine3.24
+    image: ${D4R6Y}postgres:18.3-alpine3.23
     environment:
       - POSTGRES_DB=osiadb
       - POSTGRES_USER=admin
@@ -114,13 +101,14 @@ services:
       - TZ=Europe/Paris
     volumes:
       - ../pg_setup.sql:/docker-entrypoint-initdb.d/pg_setup.sql
-  pgadmin:
-    image: ${D4R6Y}dpage/pgadmin4:2026-06-18-3
-    ports:
-      - 9080:80
-    environment:
-      - PGADMIN_DEFAULT_EMAIL=osia@secureidentityalliance.org
-      - PGADMIN_DEFAULT_PASSWORD=OSIASecret
+  # pgadmin:
+  #   image: ${D4R6Y}dpage/pgadmin4:2026-06-18-3
+  #   ports:
+  #     - 9080:80
+  #   environment:
+  #     - PGADMIN_DEFAULT_EMAIL=osia@secureidentityalliance.org
+  #     - PGADMIN_DEFAULT_PASSWORD=OSIASecret
+
   #
   # Non-OSIA components, for testing, monitoring and demonstration
   #
@@ -133,33 +121,31 @@ services:
         APK_ARGS: ${APK_ARGS}
     image: osia/portal
     environment:
-      - PR_URL=http://pr:8080/
+      - ORCHESTRATOR_URL=http://orchestrator:8080/
+      - NOTIFICATION_URL=http://notification:8080/
       - UIN_URL=http://uin:8080/
-    tty: true
+      - PR_URL=http://pr:8080/
     ports:
       - "8100:8080"
-    links:
-      - pr
-      - uin
-  prom:
-    image: ${D4R6Y}prom/prometheus:v3.13.1-distroless
-    volumes:
-      - ../../monitoring:/osia
-    command: --config.file=/osia/prometheus.yml
-#    command: --config.file=/osia/prometheus.yml --log.level=debug
-    ports:
-      - "9090:9090"
-    links:
-      - enrollment
-      - pr
-      - uin
-      - notification
-      - orchestrator
-  graf:
-    image: ${D4R6Y}grafana/grafana:11.6.16
-    environment:
-      GF_LOG_LEVEL: error
-    ports:
-      - "3000:3000"
-    links:
-      - prom
+#   prom:
+#     image: ${D4R6Y}prom/prometheus:v3.13.1-distroless
+#     volumes:
+#       - ../../monitoring:/osia
+#     command: --config.file=/osia/prometheus.yml
+# #    command: --config.file=/osia/prometheus.yml --log.level=debug
+#     ports:
+#       - "9090:9090"
+#     links:
+#       - enrollment
+#       - pr
+#       - uin
+#       - notification
+#       - orchestrator
+#   graf:
+#     image: ${D4R6Y}grafana/grafana:11.6.16
+#     environment:
+#       GF_LOG_LEVEL: error
+#     ports:
+#       - "3000:3000"
+#     links:
+#       - prom
