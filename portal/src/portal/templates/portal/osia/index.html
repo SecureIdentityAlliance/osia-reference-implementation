@@ -71,12 +71,8 @@
             {% endif %}
         </div>
         <div class="card-body">
-            <h5 class="card-title">Persons Created</h5>
-            <p class="card-text"><b>{{ orchestrator.stats.createPerson_PR|default:0 }}</b></p>
-            <h5 class="card-title">Encounters Created</h5>
-            <p class="card-text"><b>{{ orchestrator.stats.createEncounter_ABIS|default:0 }}</b></p>
-            <h5 class="card-title">Credentials Created</h5>
-            <p class="card-text"><b>{{ orchestrator.stats.createCredentialRequest_CMS|default:0 }}</b></p>
+            <h5 class="card-title">Workflows Created</h5>
+            <p class="card-text"><b>{{ orchestrator.count }}</b></p>
         </div>
         </div>
     </div>

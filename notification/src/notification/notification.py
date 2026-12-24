@@ -244,7 +244,7 @@ async def subscribe(request):
                 return web.json_response(ns, status=200)
 
         # New subscription
-        s = dict(uuid=str(uuid.uuid1()),topic=topic, address=address, protocol=protocol, policy=policy,active=False)
+        s = dict(uuid=str(uuid.uuid4()),topic=topic, address=address, protocol=protocol, policy=policy,active=False)
         new_sub = notification.model.Subscription(
             id=s['uuid'],
             topic_id=t.id,
@@ -257,6 +257,9 @@ async def subscribe(request):
 
     # Generate token & ask for confirmation
     token = base64.b64encode(json.dumps({'uuid': s['uuid'], 'address': s['address']}).encode('UTF-8')).decode('ascii')
+    # remove padding
+    while token[-1]=='=':
+        token = token[:-1]
     if 'TEST_MODE' in os.environ:
         await notification.tasks.arequest_confirmation(s['protocol'],s['address'],token,topic,s['uuid'], s['policy'])
     else:
@@ -309,7 +312,8 @@ async def confirm(request):
     logging.info("Confirm subscription for token [%s]", token)
 
     try:
-        token = json.loads(base64.b64decode(token).decode('UTF-8'))
+        T = token + (4-len(token)%4)*'='
+        token = json.loads(base64.b64decode(T).decode('UTF-8'))
     except:
         return web.json_response(dict(code=1, message="Invalid token"), status=400)
 
@@ -353,7 +357,7 @@ async def createTopic(request):
             return web.json_response(t, status=200)
 
         # Create a new one
-        t = dict(uuid=str(uuid.uuid1()), name=name)
+        t = dict(uuid=str(uuid.uuid4()), name=name)
         new_topic = notification.model.Topic(
             id=t['uuid'],
             name=t['name']
@@ -413,7 +417,7 @@ async def publish(request):
 
         # Record event in database
         ev = notification.model.Event(
-            id=str(uuid.uuid1()),
+            id=str(uuid.uuid4()),
             topic=t.id,
             subject=subject,
             message=bodyb

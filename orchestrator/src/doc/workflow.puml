@@ -1,0 +1,27 @@
+@startuml
+title Workflow
+
+[*] -[#blue,bold]-> READY
+READY -[#blue,bold]-> EXECUTING: execute()
+EXECUTING -left[#red,bold]-> ERROR: set_me_error()
+note on link
+    cannot start any task
+end note
+ERROR -down[#red,bold]-> [*]
+EXECUTING -down-> SUSPENDED: SuspendException
+SUSPENDED -up-> READY: resume(output)
+
+EXECUTING -right[#red]-> EXCEPTION: set_me_exception()
+EXCEPTION -up[#red,bold]-> READY: retry()
+note on link 
+  Failed task is recreated 
+end note
+
+EXECUTING -[#blue,bold]-> DONE: set_me_output()
+note on link
+    execution finished normally
+end note
+DONE -[#blue,bold]-> [*]
+
+@enduml
+

@@ -1,0 +1,31 @@
+@startuml
+' For tasks
+
+[*] -[#blue,bold]-> EXECUTING: add_task()
+EXECUTING -[#blue,bold]-> DONE: set_task_output(output)
+note on link
+    execution finished normally
+end note
+
+EXECUTING -left-> READY: task_restart()
+note on link
+    called by background worker
+end note
+READY -> EXECUTING: execute/replay
+DONE -[#blue,bold]-> [*]
+
+EXECUTING -down-> SUSPENDED: SuspendException
+SUSPENDED -up-> DONE: set_task_output(output)
+
+EXECUTING -right[#red,bold]-> EXCEPTION: set_task_exception()
+EXCEPTION -down[#red,bold]-> [*]: task_retry()
+note on link 
+  Task is deleted
+  and recreated 
+end note
+
+SUSPENDED -> LOCKED: task_lock(owner)
+LOCKED -> SUSPENDED: task_release(owner)
+LOCKED -> DONE: set_task_output(output)
+
+@enduml

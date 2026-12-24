@@ -15,7 +15,7 @@
     <tbody>
       {% for tk in tasks %}
         <tr>
-            <td>{{tk.id}}</td>
+            <td  class="uuid">{{tk.id}}</td>
             <td>{{tk.name}}</td>
             <td>{{tk.status}}
                 {% if tk.status == "DONE" %}
@@ -40,7 +40,7 @@
     </tbody>
 </table>
 
-<a href="{% url 'orchestrator:index' %}" class="btn btn-primary" role="button">Workflows</a>
 <a href="" class="btn btn-primary" role="button">Refresh</a>
+<a href="{% url 'orchestrator:index' %}" class="btn btn-primary" role="button">Workflows...</a>
 
 {% endblock %}

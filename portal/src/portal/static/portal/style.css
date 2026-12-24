@@ -8,6 +8,11 @@ body {
     font-family: 'allerregular', sans-serif !important;
 }
 
+.uuid {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: small;
+}
+
 .btn-primary {
     background-color: #ad5389;
     border-color: #ad5389e7;

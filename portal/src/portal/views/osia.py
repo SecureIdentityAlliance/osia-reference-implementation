@@ -23,7 +23,7 @@ def index(request):
         ),
         orchestrator=dict(
             is_healthy=False,
-            stats={},
+            count=0,
         ),
     )
 
@@ -65,9 +65,9 @@ def index(request):
         req = requests.get(orch_url()+"monitoring/v1/is_healthy", verify=False, timeout=1.5)
         if req.status_code==200:
             ctx['orchestrator']['is_healthy'] = True
-        req = requests.get(orch_url()+"stats/total", verify=False, timeout=1.5)
+        req = requests.get(orch_url()+"monitoring/v1/metrics/gauges/nb_workflows/count", verify=False, timeout=0.5)
         if req.status_code==200:
-            ctx['orchestrator']['stats'] = req.json()
+            ctx['orchestrator']['count'] = req.json()
     except:
         pass
 

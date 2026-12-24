@@ -1,0 +1,12 @@
+---
+app: orchestrator
+mod: server
+author: Olivier Heurtier
+author_email: olivier.heurtier@secureidentityalliance.org
+license: Apache 2.0
+sql:
+  getters: {}
+  gauges:
+    workflows: Workflow
+    tasks: Task
+openapi: 0

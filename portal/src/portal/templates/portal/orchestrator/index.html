@@ -18,11 +18,11 @@
     <tbody>
       {% for wkf in workflows %}
         <tr>
-            <td><a href="{% url 'orchestrator:tasks' wkf.id %}">{{wkf.id}}</a></td>
+            <td><a href="{% url 'orchestrator:tasks' wkf.id %}" class="uuid">{{wkf.id}}</a></td>
             <td>{{wkf.me.name}}</td>
             <td>{{wkf.status | default:"-" }}</td>
             <td>{{wkf.context.UIN | default:"-" }}</td>
-            <td>{{wkf.context.lastName | default:"" }}, {{wkf.context.firstName | default:"" }}</td>
+            <td>{{wkf.context.firstName | default:"" }} {{wkf.context.lastName | default:"" }}</td>
             <td>{{wkf.me.status}}
                 {% if wkf.me.status == "DONE" %}
                 <span style="color: green" class="fa-solid fa-circle-check"></span>
@@ -53,10 +53,10 @@
     </tbody>
 </table>
 
-<a href="{% url 'orchestrator:all-tasks' %}" class="btn btn-primary" role="button">Tasks</a>
 <a href="" class="btn btn-primary" role="button">Refresh</a>
+<a href="{% url 'orchestrator:all-tasks' %}" class="btn btn-primary" role="button">Tasks...</a>
 
-<br/>
+<!-- <br/>
 
 <form method="post">
     {% csrf_token %}
@@ -85,5 +85,5 @@
         Create
     </button>
 
-</form>
+</form> -->
 {% endblock %}

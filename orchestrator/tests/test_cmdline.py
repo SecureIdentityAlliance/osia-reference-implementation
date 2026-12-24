@@ -17,4 +17,3 @@ class TestCmdLine(unittest.TestCase):
             except SystemExit:
                 pass
         assert f.getvalue().find('do-not-start') > 0
-

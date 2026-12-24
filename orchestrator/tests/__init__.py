@@ -8,27 +8,47 @@ import time
 import threading
 import asyncio
 import os
-import base64
-import json
-import logging
 
 from aiohttp import web
 
 import orchestrator
 import orchestrator.__main__
-import orchestrator.orchestrator
+import orchestrator.server
 
 LOOP = None
 PORT = '8080'
+HOSTNAME = 'localhost'
+
+# [---CUSTO---]
+# Custom code used for testing
+import json
+import logging
+import aiohttp
+
+MESSAGE = None
+
+@orchestrator.server.routes.post('/test_call/{arg}')
+async def test_call(request):
+    arg = request.match_info['arg']
+    transaction_id = request.query['transactionId']
+    data = await request.json()
+    logging.info(f"[{transaction_id}] test_call received with arg [{arg!r}] and data {data!r}")
+    return web.json_response(data=data, status=200)
+
+@orchestrator.server.routes.get('/ping')
+async def test_ping(request):
+    return web.Response(status=200)
+
+# [---CUSTO---]
 
 async def runner():
     # Setup the global args variable (from the env variables)
     orchestrator.__main__.main(['--do-not-start'])
-    app = orchestrator.orchestrator.get_app()
+    app = orchestrator.server.get_app()
     runner = web.AppRunner(app)
     await runner.setup()
 
-    site = web.TCPSite(runner, 'localhost', int(PORT), reuse_address=True, ssl_context=orchestrator.orchestrator.get_ssl_context())
+    site = web.TCPSite(runner, 'localhost', int(PORT), reuse_address=True, ssl_context=orchestrator.server.get_ssl_context())
     await site.start()
 
 def run_server(handler):
@@ -67,17 +87,16 @@ class TestOrchestrator(unittest.TestCase):
     @property
     def url(self):
         if orchestrator.args.server_certfile:
-            return "https://localhost:"+PORT+"/"
+            return "https://" + os.environ.get('TEST_SERVER_HOSTNAME', HOSTNAME)+":"+os.environ.get('TEST_SERVER_PORT', PORT)+"/"
         else:
-            return "http://localhost:"+PORT+"/"
+            return "http://" + os.environ.get('TEST_SERVER_HOSTNAME', HOSTNAME)+":"+os.environ.get('TEST_SERVER_PORT', PORT)+"/"
 
     @property
     def mon_url(self):
         if int(os.environ.get('ORCHESTRATOR_MONITORING_PORT', 0))>0:
-            return "http://localhost:"+os.environ.get('ORCHESTRATOR_MONITORING_PORT')+"/"
+            return "http://" + os.environ.get('TEST_SERVER_HOSTNAME', HOSTNAME)+":"+os.environ.get('ORCHESTRATOR_MONITORING_PORT', PORT)+"/"
         else:
-            if orchestrator.args.server_certfile:
-                return "https://localhost:"+PORT+"/"
-            else:
-                return "http://localhost:"+PORT+"/"
+            return self.url
 
+    # [---CUSTO---]
+    # [---CUSTO---]
