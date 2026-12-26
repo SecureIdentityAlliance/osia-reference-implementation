@@ -58,7 +58,7 @@ class TestACT:
         async with aiohttp.ClientSession() as session:
             async with session.post(self.url+UIN,
                                     json=data,
-                                    params={'transactionId': transaction_id}) as resp:
+                                    params={'transactionId': transaction_id}, ssl=False) as resp:
                 if resp.status == 200:
                     return await resp.json()
                 try:
@@ -68,6 +68,7 @@ class TestACT:
                 logging.error("TestACT::test_call error %d with url %s: %s", resp.status, resp.real_url, error)
                 raise Exception("Could not execute test_call:\n" + error)
 
+@Workflow.workflow(name="testcusto.TestWKF")
 class TestWKF(Workflow):
     async def run(self, UIN):
         self.status = 'INIT'
@@ -92,6 +93,7 @@ class TestWKF(Workflow):
             total += await test_act.test_error(i)
         return total
 
+@Workflow.workflow(name="testcusto.Simple")
 class Simple(Workflow):
     async def run(self, UIN):
         self.status = 'INIT'
@@ -105,6 +107,7 @@ class Simple(Workflow):
         self.status = 'TERMINATED'
         return ret
 
+@Workflow.workflow(name="testcusto.SimpleWithError")
 class SimpleWithError(Workflow):
     async def run(self, UIN):
         self.status = 'INIT'
@@ -118,6 +121,7 @@ class SimpleWithError(Workflow):
 
         self.status = 'TERMINATED'
 
+@Workflow.workflow(name="testcusto.SleepLong")
 class SleepLong(Workflow):
     async def run(self):
         self.status = 'INIT'

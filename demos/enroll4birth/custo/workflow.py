@@ -8,8 +8,8 @@ from orchestrator.workflow import Workflow
 
 #______________________________________________________________________________
 # Workflow for direct insertion of a "parent" enrollment
+@Workflow.workflow(name="parentEnrollment")
 class parentEnrollment(Workflow):
-    __alias__ = "parentEnrollment"
 
     async def run(self, transactionId="", source=None, enrollmentId=""):
         transaction_id = transactionId
@@ -74,8 +74,8 @@ class parentEnrollment(Workflow):
 
 #______________________________________________________________________________
 # Workflow for delete of data associated with a UIN
+@Workflow.workflow(name="deleteEnrollment")
 class deleteEnrollment(Workflow):
-    __alias__ = "deleteEnrollment"
 
     async def run(self, transactionId="", source="", uin=""):
         transaction_id = transactionId
@@ -103,8 +103,8 @@ class deleteEnrollment(Workflow):
 
 #______________________________________________________________________________
 # Workflow for child registration and credential creation
+@Workflow.workflow(name="liveBirth")
 class liveBirth(Workflow):
-    __alias__ = "liveBirth"
 
     async def run(self, transactionId="", source=None, uin="", uin1="", uin2="", enrollmentId=""):
         transaction_id = transactionId

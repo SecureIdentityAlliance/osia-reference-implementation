@@ -8,8 +8,8 @@ from orchestrator.workflow import Workflow
 
 #______________________________________________________________________________
 # Workflow for child registration and credential creation
+@Workflow.workflow(name="liveBirth")
 class liveBirth(Workflow):
-    __alias__ = "liveBirth"
 
     async def run(self, transactionId="", source=None, uin="", uin1="", uin2=""):
         transaction_id = transactionId

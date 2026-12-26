@@ -46,7 +46,7 @@ class TestNominal(TestOrchestrator):
         )
 
         # Nominal case
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.TestWKF/create', json=data, params={'id': 'T01'},**get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.TestWKF/create', json=data, params={'id': 'T01'},**get_ssl_context()) as r:
             assert 200 == r.status_code
 
         time.sleep(2.0)
@@ -65,7 +65,7 @@ class TestNominal(TestOrchestrator):
         )
 
         # Nominal case
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.Simple/create', json=data, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.Simple/create', json=data, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id = r.json()
 
@@ -95,7 +95,7 @@ class TestNominal(TestOrchestrator):
         )
 
         # Nominal case
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.Simple/create', json=data, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.Simple/create', json=data, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id = r.json()
 
@@ -138,7 +138,7 @@ class TestNominal(TestOrchestrator):
         )
 
         # Nominal case
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.SimpleWithError/create', json=data, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.SimpleWithError/create', json=data, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id = r.json()
 
@@ -173,7 +173,7 @@ class TestNominal(TestOrchestrator):
         server.EXEC_MAX_TIME = 5
 
         # Nominal case
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id = r.json()
 
@@ -212,13 +212,13 @@ class TestNominal(TestOrchestrator):
         server.TG_MAX_SIZE = 1
 
         # Create 3 instances
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id1 = r.json()
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id2 = r.json()
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.SleepLong/create', json={}, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id3 = r.json()
 
@@ -287,7 +287,7 @@ class TestNominal(TestOrchestrator):
 
     def test_error(self):
         # Nominal case
-        with requests.post(self.url+'v1/orchestrator/tests.testcusto.SleepLong/create', json={"missing":"error"}, **get_ssl_context()) as r:
+        with requests.post(self.url+'v1/orchestrator/testcusto.SleepLong/create', json={"missing":"error"}, **get_ssl_context()) as r:
             assert 200 == r.status_code
             id = r.json()
 

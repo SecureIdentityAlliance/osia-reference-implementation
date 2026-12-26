@@ -40,7 +40,7 @@ class TestNominal(unittest.TestCase):
         orchestrator.workflow.ProxyFactory = ProxyFactoryDB
 
     async def atest_standard(self, id):
-        b = WorkflowFactory.create("tests.testcusto.TestWKF", id)
+        b = WorkflowFactory.create("testcusto.TestWKF", id)
         logging.info("TestWKF workflow is starting")
         await b.init(UIN='AAA')
         asyncio.create_task(b.execute())
@@ -92,7 +92,7 @@ class TestNominal(unittest.TestCase):
             await b.resume("FAILING")
 
         # Test error at creation
-        b = WorkflowFactory.create("tests.testcusto.TestWKF", id+'e')
+        b = WorkflowFactory.create("testcusto.TestWKF", id+'e')
         logging.info("TestWKF workflow is starting")
         await b.init(UIN='AAA', bad=1)
         asyncio.create_task(b.execute())

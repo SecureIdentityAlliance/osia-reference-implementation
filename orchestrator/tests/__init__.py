@@ -27,6 +27,14 @@ import aiohttp
 
 MESSAGE = None
 
+@orchestrator.server.routes.post('/v1/topics')
+async def topics(request):
+    return web.json_response(data=[], status=200)
+
+@orchestrator.server.routes.post('/v1/subscriptions')
+async def subscriptions(request):
+    return web.json_response(data=[], status=200)
+
 @orchestrator.server.routes.post('/test_call/{arg}')
 async def test_call(request):
     arg = request.match_info['arg']

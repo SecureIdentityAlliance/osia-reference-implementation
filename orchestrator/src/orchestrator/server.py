@@ -584,8 +584,8 @@ class PingTask:
         # and then wait for an answer
         raise orchestrator.workflow.Workflow.SuspendException()
 
+@orchestrator.workflow.Workflow.workflow("Ping")
 class Ping(orchestrator.workflow.Workflow):
-    __alias__ = "Ping"
 
     async def run(self, url):
         self.status = 'INIT'

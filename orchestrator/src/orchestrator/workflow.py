@@ -111,18 +111,8 @@ class DatabaseProxy:
 def ProxyFactory():
     return DatabaseProxy
 
-class WorkflowFactory(type):
+class WorkflowFactory:
     ALL = {}
-
-    def __new__(mcs, name, bases, namespace):
-        t = super().__new__(mcs, name, bases, namespace)
-        if name!='Workflow':
-            n = namespace['__module__'] + '.' + namespace['__qualname__']
-            if '__alias__' in namespace and namespace['__alias__']:
-                n = namespace['__alias__']
-            if n not in WorkflowFactory.ALL:
-                WorkflowFactory.ALL[n] = t
-        return t
 
     @staticmethod
     def create(name, *args, **kw):
@@ -138,7 +128,7 @@ class WorkflowFactory(type):
         T._name = name
         return T
 
-class Workflow(metaclass=WorkflowFactory):
+class Workflow:
     """
     Workflow are defined as standard Python class inheriting from this class
     and implementing an async "run" method.
@@ -254,7 +244,7 @@ class Workflow(metaclass=WorkflowFactory):
     # and persistence of execution status
     @staticmethod
     def task(name=None):
-        def dec(f, name=name):
+        def _dec(f, name=name):
             @wraps(f)
             async def _task(self, *args, **kw):
                 wkf = None
@@ -313,5 +303,13 @@ class Workflow(metaclass=WorkflowFactory):
                     raise e2
 
             return _task
-        return dec
-    
+        return _dec
+
+    @staticmethod
+    def workflow(name=None):
+        def _dec(cls, name=name):
+            n = name if name else cls.__qualname__
+            if n not in WorkflowFactory.ALL:
+                WorkflowFactory.ALL[n] = cls
+            return cls
+        return _dec
