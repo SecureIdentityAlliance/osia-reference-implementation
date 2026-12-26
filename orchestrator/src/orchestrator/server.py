@@ -423,12 +423,21 @@ async def create(request):   # NOSONAR
 
 # _____________________________________________________________________________
 @routes.get('/v1/orchestrator')
-@LM.timer("read_all", ok_status, "error")
-async def read_all(request):   # NOSONAR
-    logging.info(f"read all workflow")
+@LM.timer("read_workflow", ok_status, "error")
+async def read_workflows(request):   # NOSONAR
+    logging.info(f"read workflows")
 
     async with AsyncSession(orchestrator.aengine) as session, session.begin():
-        res = await session.scalars(select(orchestrator.model.Workflow))
+        sel = select(orchestrator.model.Workflow)
+        for k, v in request.query.items():
+            if k=='exec_status':
+                sel = sel.where(orchestrator.model.Workflow.me.has(orchestrator.model.Task.status==orchestrator.model.ExecStatus[v]))
+            elif k=='status':
+                sel = sel.where(orchestrator.model.Workflow.status==v)
+            else:
+                sel = sel.where(orchestrator.model.Workflow.context[k].as_string()==v)
+            
+        res = await session.scalars(sel)
         l = []
         for w in res.all():
             l.append(w.to_dict())

@@ -102,6 +102,7 @@ class Simple(Workflow):
         data = await test_act.test_call(UIN, {"test":0}, self.id)
         await test_act.insert(UIN)
         self.status = 'INSERTED'
+        self.context = dict(UIN=UIN)
 
         ret = await test_act.verif(UIN)
         self.status = 'TERMINATED'

@@ -64,8 +64,6 @@ class IntEnumType(sa.TypeDecorator):
             return None
         return self.enum_class(value)
 
-# XXX retry counter
-# XXX priority
 class Task(Base):
     __tablename__ = 'TASK'
     id: Mapped[str] = mapped_column(sa.String(100), primary_key=True, index=True)
@@ -77,6 +75,7 @@ class Task(Base):
     # Attributes of the task
     name: Mapped[str] = mapped_column(sa.String(100))
     status: Mapped[ExecStatus] = mapped_column(IntEnumType(ExecStatus), nullable=False, default=ExecStatus.READY, index=True)
+    priority: Mapped[int] = mapped_column(default=0)
     input_args: Mapped[Optional[list[Any]]] = mapped_column(sa.JSON())
     input_kw: Mapped[Optional[dict[str, Any]]] = mapped_column(sa.JSON())
     output: Mapped[Optional[Any]] = mapped_column(sa.JSON())
@@ -98,6 +97,7 @@ class Task(Base):
                 id=t.id,
                 name=t.name,
                 status=t.status.name,
+                priority=t.priority,
                 input_args=t.input_args,
                 input_kw=t.input_kw,
                 output=t.output,
@@ -107,11 +107,12 @@ class Task(Base):
                 updated_ts=t.updated_ts.isoformat('T','milliseconds'),
             )
 
-# XXX priority
 class Workflow(Base):
     __tablename__ = 'WORKFLOW'
     id: Mapped[str] = mapped_column(sa.String(100), primary_key=True, index=True)
     status: Mapped[Optional[str]] = mapped_column(sa.String(100), default="", index=True)
+    # Values range from 0 to 9. 0 indicates the lowest priority, 9 indicates the highest priority.
+    priority: Mapped[int] = mapped_column(default=0)
     context: Mapped[Optional[Any]] = mapped_column(sa.JSON())
     tasks: Mapped[list[Task]] = relationship(cascade="all, delete-orphan", foreign_keys=[Task.workflow_id], order_by=Task.created_ts, lazy='immediate')
     me: Mapped[Task] = relationship(cascade="all, delete-orphan", foreign_keys=[Task.myself_id], lazy='immediate')
@@ -164,6 +165,7 @@ class Workflow(Base):
         return dict(
                 id=w.id,
                 status=w.status,
+                priority=w.priority,
                 context=w.context,
                 me= w.me.to_dict(),
                 tasks=[t.to_dict() for t in w.tasks]

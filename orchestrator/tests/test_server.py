@@ -61,7 +61,7 @@ class TestNominal(TestOrchestrator):
 
     def test_resume_by_workflow_id(self):
         data = dict(
-            UIN='T02',
+            UIN='RES_WKF_ID',
         )
 
         # Nominal case
@@ -88,6 +88,16 @@ class TestNominal(TestOrchestrator):
             logging.debug(res)
             assert res['me']['status'] == 'DONE'
             assert res['status'] == 'TERMINATED'
+
+        with requests.get(self.url+'v1/orchestrator', params=dict(exec_status='DONE', status='TERMINATED', UIN="RES_WKF_ID"), **get_ssl_context()) as r:
+            assert 200 == r.status_code
+            res = r.json()
+            assert len(res) == 1
+
+        with requests.get(self.url+'v1/orchestrator', params=dict(UIN="RES_WKF_ID"), **get_ssl_context()) as r:
+            assert 200 == r.status_code
+            res = r.json()
+            assert len(res) == 1
 
     def test_resume_by_task_id(self):
         data = dict(
