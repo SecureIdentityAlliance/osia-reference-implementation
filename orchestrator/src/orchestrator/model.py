@@ -68,15 +68,15 @@ class IntEnumType(sa.TypeDecorator):
 # XXX priority
 class Task(Base):
     __tablename__ = 'TASK'
-    id: Mapped[str] = mapped_column(sa.String(100), primary_key=True)
+    id: Mapped[str] = mapped_column(sa.String(100), primary_key=True, index=True)
     # Foreign key to build the "tasks" list, representing the history of the execution of the tasks
-    workflow_id: Mapped[Optional[str]] = mapped_column(sa.ForeignKey("WORKFLOW.id"))
+    workflow_id: Mapped[Optional[str]] = mapped_column(sa.ForeignKey("WORKFLOW.id"), index=True)
     # Foreign key to build the "me" task, representing the exec info of the whole workflow
-    myself_id: Mapped[Optional[str]] = mapped_column(sa.ForeignKey("WORKFLOW.id"))
+    myself_id: Mapped[Optional[str]] = mapped_column(sa.ForeignKey("WORKFLOW.id"), index=True)
 
     # Attributes of the task
     name: Mapped[str] = mapped_column(sa.String(100))
-    status: Mapped[ExecStatus] = mapped_column(IntEnumType(ExecStatus), nullable=False, default=ExecStatus.READY)
+    status: Mapped[ExecStatus] = mapped_column(IntEnumType(ExecStatus), nullable=False, default=ExecStatus.READY, index=True)
     input_args: Mapped[Optional[list[Any]]] = mapped_column(sa.JSON())
     input_kw: Mapped[Optional[dict[str, Any]]] = mapped_column(sa.JSON())
     output: Mapped[Optional[Any]] = mapped_column(sa.JSON())
@@ -110,8 +110,8 @@ class Task(Base):
 # XXX priority
 class Workflow(Base):
     __tablename__ = 'WORKFLOW'
-    id: Mapped[str] = mapped_column(sa.String(100), primary_key=True)
-    status: Mapped[Optional[str]] = mapped_column(sa.String(100), default="")
+    id: Mapped[str] = mapped_column(sa.String(100), primary_key=True, index=True)
+    status: Mapped[Optional[str]] = mapped_column(sa.String(100), default="", index=True)
     context: Mapped[Optional[Any]] = mapped_column(sa.JSON())
     tasks: Mapped[list[Task]] = relationship(cascade="all, delete-orphan", foreign_keys=[Task.workflow_id], order_by=Task.created_ts, lazy='immediate')
     me: Mapped[Task] = relationship(cascade="all, delete-orphan", foreign_keys=[Task.myself_id], lazy='immediate')
