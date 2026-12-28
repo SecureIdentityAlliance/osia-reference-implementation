@@ -401,6 +401,43 @@ class TestNominal(TestOrchestrator):
             assert res['status'] == 'DONE'
             assert res['context'] == dict(ok=1)
 
+    def test_abort_by_workflow_id(self):
+        data = dict(
+            UIN='RES_WKF_ID_ABORT',
+        )
+
+        # Nominal case
+        with requests.post(self.url+'v1/orchestrator/testcusto.Simple/create', json=data, **get_ssl_context()) as r:
+            assert 200 == r.status_code
+            id = r.json()
+
+        time.sleep(2.0)
+
+        with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
+            assert 200 == r.status_code
+            res = r.json()
+            assert res['status'] == 'INSERTED'
+            assert res['me']['status'] == 'SUSPENDED'
+
+        # use workflow id to abort
+        with requests.post(self.url+'v1/orchestrator/'+id+'/abort', **get_ssl_context()) as r:
+            assert 204 == r.status_code
+        time.sleep(1.0)
+
+        with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
+            assert 200 == r.status_code
+            res = r.json()
+            logging.debug(res)
+            assert res['me']['status'] == 'ABORTED'
+            assert res['tasks'][-1]['status'] == 'ABORTED'
+            assert res['status'] == 'INSERTED'
+
+        with requests.get(self.url+'v1/orchestrator', params=dict(exec_status='ABORTED', status='INSERTED'), **get_ssl_context()) as r:
+            assert 200 == r.status_code
+            res = r.json()
+            assert len(res) == 1
+
+
 # [---CUSTO---]
 
 if __name__ == '__main__':

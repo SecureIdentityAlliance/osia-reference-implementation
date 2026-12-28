@@ -41,9 +41,10 @@ class ExecStatus(IntEnum):
     EXECUTING = 1
     ERROR = 2       # Cannot execute, stop the execution
     DONE = 3        # Done, output is available
-    EXCEPTION = 4   # Exception as raised. Workflow is stopped until error is fixed and retry is called
+    EXCEPTION = 4   # Exception was raised. Workflow is stopped until error is fixed and retry is called
     SUSPENDED = 5   # waiting for long processing result, e.g. human action - resume is expected
     LOCKED = 6      # when suspended, a task can be locked by an owner
+    ABORTED = 7     # AbortException was raised
 
 # Custom type to store INTEGER on the database (and save space)
 class IntEnumType(sa.TypeDecorator):
@@ -318,6 +319,18 @@ class Workflow(Base):
             t.updated_ts = datetime.datetime.now().astimezone()
             t.owner = None
             self.me.updated_ts = datetime.datetime.now().astimezone()
+            return True
+        return False
+
+    def task_abort(self, status=None):
+        t = self.tasks[-1]
+        if t.status in [ExecStatus.SUSPENDED, ExecStatus.EXCEPTION]:
+            t.status = ExecStatus.ABORTED
+            t.updated_ts = datetime.datetime.now().astimezone()
+            t.owner = ""
+            self.me.updated_ts = datetime.datetime.now().astimezone()
+            if status is not None:
+                self.me.status = status
             return True
         return False
 

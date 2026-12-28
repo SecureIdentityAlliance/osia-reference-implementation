@@ -80,7 +80,11 @@ class TestWKF(Workflow):
             logging.info("Received an exception, ignoring it")
         await test_act.insert(UIN)
         self.status = 'INSERTED'
-        await test_act.verif(UIN)
+        try:
+            await test_act.verif(UIN)
+        except Workflow.AbortException:
+            self.status = 'ABORTED'
+            return 0
         self.status = 'VERIFIED'
         total = await self.reusable_stuff()
         self.status = 'TERMINATED'

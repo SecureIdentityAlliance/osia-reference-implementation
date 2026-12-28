@@ -538,6 +538,25 @@ async def resume(request):   # NOSONAR
     return web.Response(status=404)
 
 # _____________________________________________________________________________
+@routes.post('/v1/orchestrator/{id}/abort')
+@LM.timer("abort", ok_status, "error")
+async def abort(request):   # NOSONAR
+    id = request.match_info['id']
+
+    logging.info(f"abort workflow [{id}]")
+
+    async with AsyncSession(orchestrator.aengine) as session, session.begin():
+        # accept task id or workflow id
+        wid, wname = await orchestrator.model.Workflow.aretrieve(session, id)
+        if wname:
+            w = orchestrator.workflow.WorkflowFactory.get(wname, wid)
+            if w:
+                if await w.abort():
+                    return web.Response(status=204)
+                return web.Response(status=400)
+    return web.Response(status=404)
+
+# _____________________________________________________________________________
 @routes.post('/v1/orchestrator/{id}/lock')
 @LM.timer("lock", ok_status, "error")
 async def lock(request):   # NOSONAR

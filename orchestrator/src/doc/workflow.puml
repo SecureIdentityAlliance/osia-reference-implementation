@@ -8,8 +8,8 @@ note on link
     cannot start any task
 end note
 ERROR -down[#red,bold]-> [*]
-EXECUTING -down-> SUSPENDED: SuspendException
-SUSPENDED -up-> READY: resume(output)
+EXECUTING -down[#green,bold]-> SUSPENDED: SuspendException
+SUSPENDED -up[#green,bold]-> READY: resume(output)
 
 EXECUTING -right[#red]-> EXCEPTION: set_me_exception()
 EXCEPTION -up[#red,bold]-> READY: retry()
@@ -22,6 +22,15 @@ note on link
     execution finished normally
 end note
 DONE -[#blue,bold]-> [*]
+
+EXCEPTION -[#red]-> READY: abort()
+SUSPENDED -[#red]-> READY: abort()
+
+EXECUTING -[#red]-> ABORTED
+note on link
+    AbortException NOT processed
+end note
+ABORTED -[#red]-> [*]
 
 @enduml
 

@@ -28,4 +28,7 @@ SUSPENDED -> LOCKED: task_lock(owner)
 LOCKED -> SUSPENDED: task_release(owner)
 LOCKED -> DONE: set_task_output(output)
 
+EXECUTING -down[#red]-> ABORTED: AbortException
+ABORTED -[#red]-> [*]
+
 @enduml

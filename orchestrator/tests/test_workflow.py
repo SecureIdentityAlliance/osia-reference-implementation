@@ -99,5 +99,78 @@ class TestNominal(unittest.TestCase):
         await asyncio.sleep(2.0)
         assert b.be.me.status==ExecStatus.ERROR
 
+class TestAbort(unittest.TestCase):
+    def test_abort(self):
+        def ProxyFactoryMem():
+            return MemoryProxy
+        def ProxyFactoryDB():
+            return DatabaseProxy
+        orchestrator.workflow.ProxyFactory = ProxyFactoryDB
+        testcusto.TestACT.ERROR = True
+        asyncio.run(self.atest_abort1('abort1-1'))
+        testcusto.TestACT.ERROR = True
+        asyncio.run(self.atest_abort2('abort2-1'))
+
+        orchestrator.workflow.ProxyFactory = ProxyFactoryMem
+        testcusto.TestACT.ERROR = True
+        asyncio.run(self.atest_abort1('abort1-2'))
+        testcusto.TestACT.ERROR = True
+        asyncio.run(self.atest_abort2('abort2-2'))
+
+        # Restore default conf for next tests
+        testcusto.TestACT.ERROR = True
+        orchestrator.workflow.ProxyFactory = ProxyFactoryDB
+
+    async def atest_abort1(self, id):
+        b = WorkflowFactory.create("testcusto.TestWKF", id)
+        logging.info("TestWKF workflow is starting")
+        await b.init(UIN='AAA')
+        asyncio.create_task(b.execute())
+        await asyncio.sleep(2.0)
+        assert b.status=='INSERTED'
+        assert len(b.be.tasks)==3
+        assert b.be.me.status==ExecStatus.SUSPENDED
+        logging.info(f"\n{b}")
+
+        # Abort the workflow
+        logging.info("======================")
+        logging.info("Abort execution")
+        await b.abort()
+        asyncio.create_task(b.execute())
+        await asyncio.sleep(2.0)
+        assert b.status=='ABORTED'
+        assert len(b.be.tasks)==3
+        assert b.be.me.status==ExecStatus.DONE # because the abort was caught and managed
+        logging.info(f"\n{b}")
+
+    async def atest_abort2(self, id):
+        b = WorkflowFactory.create("testcusto.TestWKF", id)
+        logging.info("TestWKF workflow is starting")
+        await b.init(UIN='AAA')
+        asyncio.create_task(b.execute())
+        await asyncio.sleep(2.0)
+        assert b.status=='INSERTED'
+        assert len(b.be.tasks)==3
+        assert b.be.me.status==ExecStatus.SUSPENDED
+        logging.info(f"\n{b}")
+
+        await b.resume('DONE')
+        asyncio.create_task(b.execute())
+        await asyncio.sleep(2.0)
+        assert b.status=='VERIFIED'
+        assert len(b.be.tasks)==4
+        assert b.be.me.status==ExecStatus.EXCEPTION
+
+        # Abort the workflow
+        logging.info("======================")
+        logging.info("Abort execution")
+        await b.abort()
+        asyncio.create_task(b.execute())
+        await asyncio.sleep(2.0)
+        assert b.status=='VERIFIED'             # not changed because not caught
+        assert len(b.be.tasks)==4
+        assert b.be.me.status==ExecStatus.ABORTED # because the abort was NOT caught and managed
+        logging.info(f"\n{b}")
+
 if __name__ == '__main__':
     unittest.main(argv=['-v'])

@@ -89,7 +89,7 @@ class DatabaseProxy:
 
         if name in ['set_me_input', 'set_me_output', 'set_me_exception', 'set_me_status1', 'set_me_status2', 'set_me_error',
                     'set_task_output', 'set_task_exception', 'set_task_status', 'task_retry', 'task_restart',
-                    'task_lock', 'task_release'
+                    'task_lock', 'task_release', 'task_abort'
                     ]:
             logging.debug(f"Proxying {name}")
             def wrapper(*args, **kw):
@@ -145,6 +145,11 @@ class Workflow:
     class SuspendException(Exception):
         pass
 
+    # Workflows in ERROR or SUSPENDED can be 'aborted': the task is aborted
+    # and the exception propagated so that any required cleanup can be executed
+    class AbortException(Exception):
+        pass
+
     def __init__(self, id):
         # Non-persistent data (temporary or recomputed during replay)
         self._id = id
@@ -188,12 +193,13 @@ class Workflow:
         self.be.set_me_status1(ExecStatus.EXECUTING)
         self._stack = self.be.get_stack()
         self._stack.reverse()
-        len_stack = len(self._stack)
         # if error, put the workflow in error
         try:
             res = await self.run(*self.be.me.input_args, **self.be.me.input_kw)
             self.be.set_me_output(res, self.status, self.context)
             return res
+        except Workflow.AbortException:
+            self.be.set_me_status2(ExecStatus.ABORTED, self.status, self.context)
         except Workflow.SuspendException:
             # Execution is suspended. Will be resumed when task execution output is available
             self.be.set_me_status2(ExecStatus.SUSPENDED, self.status, self.context)
@@ -239,6 +245,11 @@ class Workflow:
             return False
         raise Exception(f"Cannot release workflow {self.be.me.id}")
 
+    async def abort(self):
+        if self.be.me.status in [ExecStatus.SUSPENDED, ExecStatus.EXCEPTION]:
+            return self.be.task_abort(ExecStatus.READY)
+        raise Exception(f"Cannot abort workflow {self.be.me.id}")
+        
     # Decorator for async function implementing activities
     # This is managing replay mechanism, error management, suspend/resume,
     # and persistence of execution status
@@ -265,6 +276,8 @@ class Workflow:
                     o = None
                 if o:
                     # XXX some sanity checks could be useful: expected task name, parameters, etc.
+                    if o.status==ExecStatus.ABORTED:
+                        raise Workflow.AbortException()
                     if o.status==ExecStatus.EXCEPTION and o.exception:
                         logging.debug(f"Task already executed, exception was raised -> {o.exception}")
                         raise o.exception
@@ -289,6 +302,9 @@ class Workflow:
                     res = await f(self, *args, **kw)
                     wkf.be.set_task_output(res)
                     return res
+                except Workflow.AbortException as exc:
+                    wkf.be.set_task_status(ExecStatus.ABORTED)
+                    raise exc
                 # SuspendException
                 except Workflow.SuspendException as exc:
                     # Task is put on hold
