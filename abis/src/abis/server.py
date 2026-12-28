@@ -323,4 +323,32 @@ async def verifyFromId(request):
                 }
         return web.json_response(data=ret, status=200)
 
+# _____________________________________________________________________________
+@routes.get('/v1/galleries')
+@LM.timer("readGalleries", ok_status, "error")
+async def readGalleries(request):
+    transaction_id = request.query['transactionId']
+
+    logging.info("[%s] - readGalleries", transaction_id)
+
+    async with AsyncSession(abis.aengine) as session, session.begin():
+        ret = await abis.model.Gallery.avalues(session)
+        return web.json_response(ret, status=200)
+
+# _____________________________________________________________________________
+@routes.get('/v1/galleries/{galleryId}')
+@LM.timer("readGalleryContent", ok_status, "error")
+async def readGalleryContent(request):
+    transaction_id = request.query['transactionId']
+    gallery_id = request.match_info['galleryId']
+    offset = int(request.query.get('offset', 0))
+    limit = int(request.query.get('limit', 1000))
+
+    logging.info("[%s] - readGalleryContent for gallery [%s]", transaction_id, gallery_id)
+
+    async with AsyncSession(abis.aengine) as session, session.begin():
+        ret = await abis.model.Gallery.aget_encounters(session, gallery_id, offset, limit)
+        return web.json_response([{'personId': x.personId, 'encounterId': x.encounterId} for x in ret], status=200)
+
+
 # [---CUSTO---]

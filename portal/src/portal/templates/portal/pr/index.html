@@ -6,15 +6,19 @@
     <thead>
         <tr>
             <th scope="col" class="col-1">UIN</th>
-            <th scope="col" class="col-9">Full name</th>
+            <th scope="col" class="col-7">Full name</th>
+            <th scope="col" class="col-1">Gender</th>
+            <th scope="col" class="col-1">Date of Birth</th>
             <th scope="col" class="col-2">Portrait</th>
         </tr>
     </thead>
     <tbody>
       {% for person in persons %}
         <tr>
-            <td>{{person.personId}}</td>
-            <td><a href="{% url 'pr:person' person.personId %}">{{person.firstName}} {{person.lastName}}</a></td>
+            <td><a href="{% url 'pr:person' person.personId %}">{{person.personId}}</a></td>
+            <td>{{person.firstName}} {{person.lastName}}</td>
+            <td>{{person.gender}}</td>
+            <td>{{person.dateOfBirth}}</td>
             <td><img height="32px" src="{% url 'pr:portrait-image' person.personId 'reference' %}"></img></td>
         </tr>
       {% endfor %}

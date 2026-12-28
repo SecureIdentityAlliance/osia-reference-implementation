@@ -6,18 +6,18 @@
 <table class="table table-osia">
     <thead>
         <tr>
-            <th scope="col" class="col-1">Identity ID</th>
+            <th scope="col" class="col-2">Identity ID</th>
             <th scope="col" class="col-3">First Name</th>
             <th scope="col" class="col-3">Last Name</th>
             <th scope="col" class="col-1">Gender</th>
-            <th scope="col" class="col-2">Date of Birth</th>
+            <th scope="col" class="col-1">Date of Birth</th>
             <th scope="col" class="col-2">Portrait</th>
         </tr>
     </thead>
     <tbody>
       {% for identity in identities %}
         <tr>
-            <td>{{identity.identityId}}</td>
+            <td class="uuid">{{identity.identityId}}</td>
             <td>{{identity.biographicData.firstName}}</td>
             <td>{{identity.biographicData.lastName}}</td>
             <td>{{identity.biographicData.gender}}</td>

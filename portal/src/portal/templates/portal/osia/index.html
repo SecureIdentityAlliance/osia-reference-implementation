@@ -7,7 +7,7 @@
 {% block content %}
 <h3 class="title-deco-center">OSIA Dashboard</h3>
 
-<div class="row">
+<div class="row g-5">
 
     <div class="col-md-3">
         <div class="card">
@@ -39,6 +39,40 @@
         <div class="card-body">
             <h5 class="card-title">Number of UIN Generated</h5>
             <p class="card-text"><b>{{ uin.count }}</b></p>
+        </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card">
+        <div class="card-header">
+            <a href="{% url 'pr:index' %}">Population Registry</a>
+            {% if pr.is_healthy %}
+            <span class="badge bg-success">OK</span>
+            {% else %}
+            <span class="badge bg-danger">KO</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Number of Identities in DEMO</h5>
+            <p class="card-text"><b>{{ pr.count }}</b></p>
+        </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card">
+        <div class="card-header">
+            ABIS
+            {% if abis.is_healthy %}
+            <span class="badge bg-success">OK</span>
+            {% else %}
+            <span class="badge bg-danger">KO</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <h5 class="card-title">Number of Encounters in DEMO</h5>
+            <p class="card-text"><b>{{ abis.count }}</b></p>
         </div>
         </div>
     </div>
