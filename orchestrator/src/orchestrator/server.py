@@ -351,7 +351,7 @@ async def cr_event(request):
         try:
             wkf = WorkflowFactory.create(name, wid)
             await wkf.init(**data)
-            logging.info(f"[{id}] - created workflow {name!r}")
+            logging.info(f"[{wid}] - created workflow {name!r}")
         except KeyError:
             # No workflow registered for this event
             logging.info("Ignoring event [%s]", m['subject'])
@@ -391,7 +391,7 @@ async def enrollment_event(request):
         try:
             wkf = WorkflowFactory.create(name, wid)
             await wkf.init(**data)
-            logging.info(f"[{id}] - created workflow {name!r}")
+            logging.info(f"[{wid}] - created workflow {name!r}")
         except KeyError:
             # No workflow registered for this event
             logging.info("Ignoring event [%s]", m['subject'])
@@ -407,14 +407,14 @@ async def create(request):   # NOSONAR
     name = request.match_info['name']
     def_id = str(uuid.uuid4())
     # id is optional
-    id = request.query.get('id', def_id)
+    wid = request.query.get('id', def_id)
 
     # Must be a dict of param
     data = await request.json()
 
-    logging.info(f"[{id}] - create workflow {name!r}")
+    logging.info(f"[{wid}] - create workflow {name!r}")
     try:
-        wkf = WorkflowFactory.create(name, id)
+        wkf = WorkflowFactory.create(name, wid)
         await wkf.init(**data)
     except KeyError:
         return web.Response(status=404)

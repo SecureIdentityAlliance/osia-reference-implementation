@@ -36,7 +36,7 @@ def tasks(request, id):
         raise Exception("Failed to contact Orchestrator Server (HTTP code: %s)" % req.status_code)
     w = req.json()
     # pprint.pprint(tasks)
-    return render(request, "portal/orchestrator/tasks.html", dict(tasks=w['tasks'], wkf_id=id))
+    return render(request, "portal/orchestrator/tasks.html", dict(tasks=w['tasks'], wkf=w))
 
 def delete(request, id):
     req = requests.delete(orch_url()+f"v1/orchestrator/{id}", verify=False)
@@ -51,4 +51,8 @@ def task_resume(request, id):
 
 def task_retry(request, id):
     req = requests.post(orch_url()+f"v1/orchestrator/{id}/retry", json={}, verify=False)
+    return HttpResponseRedirect(reverse("orchestrator:index"))
+
+def abort(request, id):
+    req = requests.post(orch_url()+f"v1/orchestrator/{id}/abort", json={}, verify=False)
     return HttpResponseRedirect(reverse("orchestrator:index"))

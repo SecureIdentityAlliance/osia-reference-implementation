@@ -5,6 +5,7 @@ import logging
 from functools import wraps
 import io
 import base64
+import asyncio
 import PIL.Image
 
 import aiohttp
@@ -17,12 +18,16 @@ class OSIABase:
             self.url += '/'
         self.ssl = ssl
 
+    @Workflow.task("sleep")
+    async def sleep(self, sleep):
+        await asyncio.sleep(sleep)
+
 logger = logging.getLogger("OSIA")
 
 def log(f):
     @wraps(f)
     async def _log(self, transaction_id, *args, **kw):
-        logger.info(f"[{transaction_id}] Calling {f.__name__}")
+        logger.info(f"[{transaction_id}] - Calling {f.__name__}")
         r = await f(self, transaction_id, *args, **kw)
         return r
     return _log

@@ -1,13 +1,13 @@
 {% extends "portal/base.html" %}
 {% block content %}
-<h3 class="title-deco-center">Tasks{% if wkf_id|default:"" != "" %} for Workflow {{ wkf_id }}{% endif %}</h3>
-
+<h3 class="title-deco-center">Tasks{% if wkf %} for Workflow {{ wkf.id }} - {{wkf.context.firstName | default:"" }} {{wkf.context.lastName | default:"" }} ({{wkf.context.UIN | default:"-" }}){% endif %}</h3>
 <table class="table table-osia">
     <thead>
         <tr>
-            <th scope="col" class="col-3">ID</th>
-            <th scope="col" class="col-1">Name</th>
-            <th scope="col" class="col-2">Execution Status</th>
+            <th scope="col" class="col-2">ID</th>
+            <th scope="col" class="col-2">Name</th>
+            <th scope="col" class="col-1">Execution Status</th>
+            <th scope="col" class="col-2">Created</th>
             <th scope="col" class="col-2">Updated</th>
             <th scope="col" class="col-1">Action</th>
         </tr>
@@ -17,8 +17,7 @@
         <tr>
             <td  class="uuid">{{tk.id}}</td>
             <td>{{tk.name}}</td>
-            <td>{{tk.status}}
-                {% if tk.status == "DONE" %}
+            <td>{% if tk.status == "DONE" %}
                 <span style="color: green" class="fa-solid fa-circle-check"></span>
                 {% endif %}
 
@@ -29,7 +28,13 @@
                 {% if tk.status == "EXCEPTION" %}
                 <span style="color: orange" class="fa-solid fa-circle-exclamation" title="{{tk.exception}}"></span>
                 {% endif %}
+
+                {% if tk.status == "ABORTED" %}
+                <span style="color: red" class="fa-solid fa-circle-xmark"></span>
+                {% endif %}
+                {{tk.status}}
             </td>
+            <td>{{tk.created_ts}}</td>
             <td>{{tk.updated_ts}}</td>
             <td>
                 {% if tk.status == "SUSPENDED" %}<a href="{% url 'orchestrator:task-resume' tk.id %}" class="btn btn-secondary" role="button">Resume</a>{% endif %}

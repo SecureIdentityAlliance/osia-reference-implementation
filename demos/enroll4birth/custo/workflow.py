@@ -115,8 +115,9 @@ class liveBirth(Workflow):
         self.context = {}
         self.context['UIN'] = uin
 
-        # Get data
+        # Get data from CR, after a short sleep time
         da = osia.DataAccess(os.environ['CR_URL'])
+        await da.sleep(2.0)
         child_data = await da.readPersonAttributes(uin, ["firstName", "lastName", "dateOfBirth", "gender"])
         # Populate context for portal
         self.context['firstName'] = child_data["firstName"]

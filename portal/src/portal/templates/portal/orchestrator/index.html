@@ -5,12 +5,12 @@
 <table class="table table-osia">
     <thead>
         <tr>
-            <th scope="col" class="col-3">ID</th>
+            <th scope="col" class="col-2">ID</th>
             <th scope="col" class="col-1">Workflow</th>
             <th scope="col" class="col-2">Business Status</th>
             <th scope="col" class="col-1">UIN</th>
             <th scope="col" class="col-2">Names</th>
-            <th scope="col" class="col-2">Execution Status</th>
+            <th scope="col" class="col-1">Execution Status</th>
             <th scope="col" class="col-2">Updated</th>
             <th scope="col" class="col-1">Action</th>
         </tr>
@@ -23,8 +23,7 @@
             <td>{{wkf.status | default:"-" }}</td>
             <td>{{wkf.context.UIN | default:"-" }}</td>
             <td>{{wkf.context.firstName | default:"" }} {{wkf.context.lastName | default:"" }}</td>
-            <td>{{wkf.me.status}}
-                {% if wkf.me.status == "DONE" %}
+            <td>{% if wkf.me.status == "DONE" %}
                 <span style="color: green" class="fa-solid fa-circle-check"></span>
                 {% endif %}
 
@@ -41,12 +40,17 @@
                 {% if wkf.me.status == "ERROR" %}{% with t=wkf.tasks|last %}
                 <span style="color: red" class="fa-solid fa-triangle-exclamation" title="{{wkf.me.exception}}"></span>
                 {% endwith %}{% endif %}
+
+                {% if wkf.me.status == "ABORTED" %}
+                <span style="color: red" class="fa-solid fa-circle-xmark"></span>
+                {% endif %}
+                {{wkf.me.status}}
             </td>
             <td>{{wkf.me.updated_ts}}</td>
             <td>
                 <a href="{% url 'orchestrator:delete' wkf.id %}"><span title="Delete" style="color: red" class="fa-solid fa-trash-can"></span></a>
-                {% if wkf.me.status == "SUSPENDED" %}<a href="{% url 'orchestrator:task-resume' wkf.id %}"><span style="color: green" class="fa-solid fa-repeat" title="Resume"></span></a>{% endif %}
-                {% if wkf.me.status == "EXCEPTION" %}<a href="{% url 'orchestrator:task-retry' wkf.id %}"><span style="color: orange" class="fa-solid fa-rotate-right" title="Retry"></span></a>{% endif %}
+                {% if wkf.me.status == "SUSPENDED" %}<a href="{% url 'orchestrator:task-resume' wkf.id %}"><span style="color: green" class="fa-solid fa-repeat" title="Resume"></span></a><a href="{% url 'orchestrator:abort' wkf.id %}"><span style="color: red" class="fa-solid fa-circle-xmark" title="Abort"></span></a>{% endif %}
+                {% if wkf.me.status == "EXCEPTION" %}<a href="{% url 'orchestrator:task-retry' wkf.id %}"><span style="color: orange" class="fa-solid fa-rotate-right" title="Retry"></span></a><a href="{% url 'orchestrator:abort' wkf.id %}"><span style="color: red" class="fa-solid fa-circle-xmark" title="Abort"></span></a>{% endif %}
             </td>
         </tr>
       {% endfor %}
