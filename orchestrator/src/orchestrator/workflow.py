@@ -32,12 +32,9 @@ class MemoryProxy:
             return MemoryProxy.ALL[id]
         # create a new one, in memory only
         w = orchestrator.model.Workflow(
-            id=id
-            )
-        w.me = orchestrator.model.Task(
             id=id,
-            name=name,
-        )
+            name=name
+            )
         MemoryProxy.ALL[id] = w
         return w
 
@@ -49,14 +46,11 @@ class DatabaseProxy:
         with Session(orchestrator.engine) as session:
             w = orchestrator.model.Workflow.find_by_id(session, id)
             if not w and name:
-                # create a new one, in memory only
+                # create a new one, in database
                 w = orchestrator.model.Workflow(
-                    id=id
-                    )
-                w.me = orchestrator.model.Task(
                     id=id,
                     name=name,
-                )
+                    )
                 session.add(w)
                 session.commit()
             if not w:
@@ -68,6 +62,10 @@ class DatabaseProxy:
 
     def __str__(self):
         return str(self._obj)
+        # with Session(orchestrator.engine) as session:
+        #     # reload object - attach to session
+        #     session.add(self._obj)
+        #     return str(self._obj)
 
     def __getattr__(self, name):
         if name in ['get_stack']:
@@ -87,9 +85,9 @@ class DatabaseProxy:
                     return t
             return wrapper
 
-        if name in ['set_me_input', 'set_me_output', 'set_me_exception', 'set_me_status1', 'set_me_status2', 'set_me_error',
+        if name in ['set_input', 'set_output', 'set_exception', 'set_status1', 'set_status2', 'set_error',
                     'set_task_output', 'set_task_exception', 'set_task_status', 'task_retry', 'task_restart',
-                    'task_lock', 'task_release', 'task_abort'
+                    'task_lock', 'task_release', 'task_abort',
                     ]:
             logging.debug(f"Proxying {name}")
             def wrapper(*args, **kw):
@@ -158,7 +156,7 @@ class Workflow:
         self._start_exec_time = time.monotonic()
 
         # Workflow attributes, saved when the execution is stopped
-        self.status = None
+        self.state = None
         self.context = None
 
     # The backend object is managing the persistence of data, i.e. what must support restart, etc.
@@ -178,7 +176,7 @@ class Workflow:
         return str(self.be)
 
     async def init(self, *args, **kw):
-        self.be.set_me_input(args, kw)
+        self.be.set_input(args, kw)
         
     async def execute(self):
         """
@@ -190,65 +188,65 @@ class Workflow:
         Should be executed by an async worker as a future object, for example with:
         asyncio.create_task
         """
-        self.be.set_me_status1(ExecStatus.EXECUTING)
+        self.be.set_status1(ExecStatus.EXECUTING)
         self._stack = self.be.get_stack()
         self._stack.reverse()
         # if error, put the workflow in error
         try:
-            res = await self.run(*self.be.me.input_args, **self.be.me.input_kw)
-            self.be.set_me_output(res, self.status, self.context)
+            res = await self.run(*self.be.input_args, **self.be.input_kw)
+            self.be.set_output(res, self.state, self.context)
             return res
         except Workflow.AbortException:
-            self.be.set_me_status2(ExecStatus.ABORTED, self.status, self.context)
+            self.be.set_status2(ExecStatus.ABORTED, self.state, self.context)
         except Workflow.SuspendException:
             # Execution is suspended. Will be resumed when task execution output is available
-            self.be.set_me_status2(ExecStatus.SUSPENDED, self.status, self.context)
+            self.be.set_status2(ExecStatus.SUSPENDED, self.state, self.context)
         except Exception as exc:
             if len(self.be.get_stack())==0:
-                self.be.set_me_error(exc)
+                self.be.set_error(exc)
             else:
-                self.be.set_me_exception(exc, self.status, self.context)
+                self.be.set_exception(exc, self.state, self.context)
 
     async def resume(self, result):
         # after execution was suspended, resume the execution with the expected result
-        if self.be.me.status==ExecStatus.SUSPENDED:
+        if self.be.status==ExecStatus.SUSPENDED:
             self.be.set_task_output(result, ExecStatus.READY)
             return True
-        raise Exception(f"Cannot resume workflow {self.be.me.id} since it is not suspended")
+        raise Exception(f"Cannot resume workflow {self.be.id} since it is not suspended")
 
     async def retry(self):
         # in case last task is in error, reset it and retry
-        if self.be.me.status in [ExecStatus.EXCEPTION]:
+        if self.be.status in [ExecStatus.EXCEPTION]:
             if self.be.task_retry(ExecStatus.READY):
                 return True
             return False
-        raise Exception(f"Cannot retry workflow {self.be.me.id} since it is not in error")
+        raise Exception(f"Cannot retry workflow {self.be.id} since it is not in error")
 
     async def restart(self):
-        if self.be.me.status in [ExecStatus.EXECUTING]:
+        if self.be.status in [ExecStatus.EXECUTING]:
             if self.be.task_restart():
                 return True
             return False
-        raise Exception(f"Cannot restart workflow {self.be.me.id} since it is not executing")
+        raise Exception(f"Cannot restart workflow {self.be.id} since it is not executing")
 
     async def lock(self, owner):
-        if self.be.me.status in [ExecStatus.SUSPENDED]:
+        if self.be.status in [ExecStatus.SUSPENDED]:
             if self.be.task_lock(owner):
                 return True
             return False
-        raise Exception(f"Cannot lock workflow {self.be.me.id}")
+        raise Exception(f"Cannot lock workflow {self.be.id}")
 
     async def release(self, owner):
-        if self.be.me.status in [ExecStatus.SUSPENDED]:
+        if self.be.status in [ExecStatus.SUSPENDED]:
             if self.be.task_release(owner):
                 return True
             return False
-        raise Exception(f"Cannot release workflow {self.be.me.id}")
+        raise Exception(f"Cannot release workflow {self.be.id}")
 
     async def abort(self):
-        if self.be.me.status in [ExecStatus.SUSPENDED, ExecStatus.EXCEPTION]:
+        if self.be.status in [ExecStatus.SUSPENDED, ExecStatus.EXCEPTION]:
             return self.be.task_abort(ExecStatus.READY)
-        raise Exception(f"Cannot abort workflow {self.be.me.id}")
+        raise Exception(f"Cannot abort workflow {self.be.id}")
         
     # Decorator for async function implementing activities
     # This is managing replay mechanism, error management, suspend/resume,

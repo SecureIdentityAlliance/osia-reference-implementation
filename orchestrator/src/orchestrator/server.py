@@ -249,12 +249,12 @@ async def worker():
                 if not await orchestrator.model.WorkflowLock.lock(session):
                     continue
                 res = await session.scalars(select(orchestrator.model.Workflow).where(
-                    orchestrator.model.Workflow.me.has(orchestrator.model.Task.status==orchestrator.model.ExecStatus.EXECUTING),
-                    orchestrator.model.Workflow.me.has(orchestrator.model.Task.updated_ts<=(datetime.datetime.now()-datetime.timedelta(seconds=EXEC_MAX_TIME)).astimezone())
+                    orchestrator.model.Workflow.status==orchestrator.model.ExecStatus.EXECUTING,
+                    orchestrator.model.Workflow.updated_ts<=(datetime.datetime.now()-datetime.timedelta(seconds=EXEC_MAX_TIME)).astimezone()
                     ))
                 for w in res.all():
                     logging.info(f"Re-Executing workflow {w.id}")
-                    w2 = orchestrator.workflow.WorkflowFactory.get(w.me.name, w.id)
+                    w2 = orchestrator.workflow.WorkflowFactory.get(w.name, w.id)
                     await w2.restart()
                     TG.execute(w2)
                     if len(TG)>=TG_MAX_SIZE:
@@ -263,10 +263,10 @@ async def worker():
                 if len(TG)>=TG_MAX_SIZE:
                     continue
 
-                res = await session.scalars(select(orchestrator.model.Workflow).where(orchestrator.model.Workflow.me.has(orchestrator.model.Task.status==orchestrator.model.ExecStatus.READY)))
+                res = await session.scalars(select(orchestrator.model.Workflow).where(orchestrator.model.Workflow.status==orchestrator.model.ExecStatus.READY))
                 for w in res.all():
                     logging.info(f"Executing workflow {w.id}")
-                    w2 = orchestrator.workflow.WorkflowFactory.get(w.me.name, w.id)
+                    w2 = orchestrator.workflow.WorkflowFactory.get(w.name, w.id)
                     TG.execute(w2)
                     if len(TG)>=TG_MAX_SIZE:
                         break
@@ -423,20 +423,20 @@ async def create(request):   # NOSONAR
 
 # _____________________________________________________________________________
 @routes.get('/v1/orchestrator')
-@LM.timer("read_workflow", ok_status, "error")
+@LM.timer("read_workflows", ok_status, "error")
 async def read_workflows(request):   # NOSONAR
     logging.info(f"read workflows")
 
     async with AsyncSession(orchestrator.aengine) as session, session.begin():
         sel = select(orchestrator.model.Workflow)
         for k, v in request.query.items():
-            if k=='exec_status':
-                sel = sel.where(orchestrator.model.Workflow.me.has(orchestrator.model.Task.status==orchestrator.model.ExecStatus[v]))
-            elif k=='status':
-                sel = sel.where(orchestrator.model.Workflow.status==v)
+            if k=='status':
+                sel = sel.where(orchestrator.model.Workflow.status==orchestrator.model.ExecStatus[v])
+            elif k=='state':
+                sel = sel.where(orchestrator.model.Workflow.state==v)
             else:
                 sel = sel.where(orchestrator.model.Workflow.context[k].as_string()==v)
-            
+        sel = sel.order_by(orchestrator.model.Workflow.updated_ts.asc())
         res = await session.scalars(sel)
         l = []
         for w in res.all():
@@ -482,13 +482,14 @@ async def read_tasks(request):   # NOSONAR
     id = request.query.get('id', None)
 
     async with AsyncSession(orchestrator.aengine) as session, session.begin():
-        sel = select(orchestrator.model.Task).where(orchestrator.model.Task.myself_id == None)
+        sel = select(orchestrator.model.Task)
         if id:
             sel = sel.where(orchestrator.model.Task.workflow_id==id)
         if status:
             sel = sel.where(orchestrator.model.Task.status==orchestrator.model.ExecStatus[status])
         if owner:
             sel = sel.where(orchestrator.model.Task.owner==owner)
+        sel = sel.order_by(orchestrator.model.Task.updated_ts.asc())
         res = await session.scalars(sel)
         l = []
         for t in res.all():
@@ -616,10 +617,10 @@ class PingTask:
 class Ping(orchestrator.workflow.Workflow):
 
     async def run(self, url):
-        self.status = 'INIT'
+        self.state = 'INIT'
         task = PingTask()
         await task.ping(url)
         self.context = dict(ok=1)
-        self.status = 'DONE'
+        self.state = 'DONE'
 
 # [---CUSTO---]

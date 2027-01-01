@@ -69,9 +69,7 @@ class Task(Base):
     __tablename__ = 'TASK'
     id: Mapped[str] = mapped_column(sa.String(100), primary_key=True, index=True)
     # Foreign key to build the "tasks" list, representing the history of the execution of the tasks
-    workflow_id: Mapped[Optional[str]] = mapped_column(sa.ForeignKey("WORKFLOW.id"), index=True)
-    # Foreign key to build the "me" task, representing the exec info of the whole workflow
-    myself_id: Mapped[Optional[str]] = mapped_column(sa.ForeignKey("WORKFLOW.id"), index=True)
+    workflow_id: Mapped[str] = mapped_column(sa.ForeignKey("WORKFLOW.id"), index=True)
 
     # Attributes of the task
     name: Mapped[str] = mapped_column(sa.String(100))
@@ -111,12 +109,36 @@ class Task(Base):
 class Workflow(Base):
     __tablename__ = 'WORKFLOW'
     id: Mapped[str] = mapped_column(sa.String(100), primary_key=True, index=True)
-    status: Mapped[Optional[str]] = mapped_column(sa.String(100), default="", index=True)
+
+    # Attributes shared with the task but in a separate table for optimization
+    name: Mapped[str] = mapped_column(sa.String(100))
+    status: Mapped[ExecStatus] = mapped_column(IntEnumType(ExecStatus), nullable=False, default=ExecStatus.READY, index=True)
     # Values range from 0 to 9. 0 indicates the lowest priority, 9 indicates the highest priority.
     priority: Mapped[int] = mapped_column(default=0)
+    input_args: Mapped[Optional[list[Any]]] = mapped_column(sa.JSON())
+    input_kw: Mapped[Optional[dict[str, Any]]] = mapped_column(sa.JSON())
+    output: Mapped[Optional[Any]] = mapped_column(sa.JSON())
+    exception: Mapped[Optional[Exception]] = mapped_column(sa.PickleType)
+    created_ts: Mapped[Optional[str]] = mapped_column(sa.DateTime(timezone=True), default=lambda: datetime.datetime.now().astimezone())
+    updated_ts: Mapped[Optional[str]] = mapped_column(sa.DateTime(timezone=True), default=lambda: datetime.datetime.now().astimezone())
+
+    # attached metadata (custo)
+    state: Mapped[Optional[str]] = mapped_column(sa.String(100), default="")
     context: Mapped[Optional[Any]] = mapped_column(sa.JSON())
+
+    # list of tasks executed or to be executed (for replay)
     tasks: Mapped[list[Task]] = relationship(cascade="all, delete-orphan", foreign_keys=[Task.workflow_id], order_by=Task.created_ts, lazy='immediate')
-    me: Mapped[Task] = relationship(cascade="all, delete-orphan", foreign_keys=[Task.myself_id], lazy='immediate')
+
+    # XXX possible optimization in the future
+    # shortcut to the last task in tasks
+    # last_id: Mapped[Optional[str]] = mapped_column(sa.ForeignKey("TASK.id", ondelete="SET NULL", use_alter=True))
+    # last: Mapped[Optional[Task]] = relationship(foreign_keys=[last_id], viewonly=True)
+
+    def get_last(self):
+        return self.tasks[-1]
+    def set_last(self, t):
+        self.last_id = t.id
+    last = property(get_last, set_last)
 
     @staticmethod
     def find_by_id(session, id):
@@ -136,39 +158,46 @@ class Workflow(Base):
 
     @staticmethod
     async def aretrieve(session, id):
-        # find a task for this id
+        # assume it is a workflow id
+        res = await session.execute(select(Workflow).where(Workflow.id==id))
+        w = res.scalars().first()
+        if w:
+            return id, w.name
+        # not a workflow, look for a task and go back to the workflow
         res = await session.execute(select(Task).where(Task.id==id))
         t = res.scalars().first()
         if not t:
+            # not found
             return id, None
-        if t.myself_id:
-            # the id was the workflow id
-            return id, t.name
         # try again with the workflow id for the selected task
         id = t.workflow_id
-        res = await session.execute(select(Task).where(Task.id==id))
-        t = res.scalars().first()
-        if not t:
-            return id, None
-        if t.myself_id:
-            # the id was the workflow id
-            return id, t.name
+        res = await session.execute(select(Workflow).where(Workflow.id==id))
+        w = res.scalars().first()
+        if w:
+            return id, w.name
         return id, None
 
     def __str__(self):
         # Summary of execution
-        s = f"Workflow {self.me.name!r} is in state {self.status!r:20} status is {self.me.status.name:10} @ {self.me.updated_ts.isoformat('T','milliseconds')}\n" + indent('\n'.join([str(t) for t in self.tasks]), '  - ')
-        if self.me.output or self.me.status==ExecStatus.DONE:
-            s += f"\n  => {self.me.output!r}"
+        s = f"Workflow {self.name!r} is in state {self.state!r:20} status is {self.status.name:10} @ {self.updated_ts.isoformat('T','milliseconds')}\n" + indent('\n'.join([str(t) for t in self.tasks]), '  - ')
+        if self.output or self.status==ExecStatus.DONE:
+            s += f"\n  => {self.output!r}"
         return s
 
     def to_dict(w):
         return dict(
                 id=w.id,
-                status=w.status,
-                priority=w.priority,
+                state=w.state,
                 context=w.context,
-                me= w.me.to_dict(),
+                name=w.name,
+                status=w.status.name,
+                priority=w.priority,
+                input_args=w.input_args,
+                input_kw=w.input_kw,
+                output=w.output,
+                exception=str(w.exception) if w.exception is not None else None,
+                created_ts=w.created_ts.isoformat('T','milliseconds'),
+                updated_ts=w.updated_ts.isoformat('T','milliseconds'),
                 tasks=[t.to_dict() for t in w.tasks]
             )
 
@@ -178,6 +207,7 @@ class Workflow(Base):
     def add_task(self, id, name, input_args, input_kw):
         t = Task(
             id=id,
+            status = ExecStatus.EXECUTING,
             name=name,
             input_args=input_args,
             input_kw=input_kw,
@@ -186,28 +216,27 @@ class Workflow(Base):
             created_ts=datetime.datetime.now().astimezone(),
             updated_ts=datetime.datetime.now().astimezone(),
             )
-        t.status = ExecStatus.EXECUTING
         self.tasks.append(t)
-        self.me.updated_ts = datetime.datetime.now().astimezone()
+        self.updated_ts = datetime.datetime.now().astimezone()
         logging.debug(f"New task {t.name!r} created")
         return t
 
-    def set_me_input(self, args, kw):
+    def set_input(self, args, kw):
         if len(self.tasks)==0:
-            self.me.input_args = args
-            self.me.input_kw = kw
-            self.me.updated_ts = datetime.datetime.now().astimezone()
+            self.input_args = args
+            self.input_kw = kw
+            self.updated_ts = datetime.datetime.now().astimezone()
 
-    def set_me_output(self, output, status, context):
-        self.me.output = output
-        self.me.status = ExecStatus.DONE
-        self.me.updated_ts = datetime.datetime.now().astimezone()
-        self.status = status
+    def set_output(self, output, state, context):
+        self.output = output
+        self.status = ExecStatus.DONE
+        self.updated_ts = datetime.datetime.now().astimezone()
+        self.state = state
         self.context = context
-        logging.debug(f"Workflow {self.me.name!r} was successfully executed")
+        logging.debug(f"Workflow {self.name!r} was successfully executed")
         return True
 
-    def set_me_exception(self, exc, status, context):
+    def set_exception(self, exc, state, context):
         if isinstance(exc, aiohttp.ClientResponseError):
             exc.history = ()
             exc.headers = None
@@ -215,15 +244,15 @@ class Workflow(Base):
             tmp = pickle.dumps(exc)
         except Exception:
             exc = Exception(str(exc))
-        self.me.exception = exc
-        self.me.status = ExecStatus.EXCEPTION
-        self.me.updated_ts = datetime.datetime.now().astimezone()
-        self.status = status
+        self.exception = exc
+        self.status = ExecStatus.EXCEPTION
+        self.updated_ts = datetime.datetime.now().astimezone()
+        self.state = state
         self.context = context
-        logging.debug(f"Workflow {self.me.name!r} raised exception {exc}")
+        logging.debug(f"Workflow {self.name!r} raised exception {exc}")
         return exc
 
-    def set_me_error(self, exc):
+    def set_error(self, exc):
         if isinstance(exc, aiohttp.ClientResponseError):
             exc.history = ()
             exc.headers = None
@@ -231,33 +260,33 @@ class Workflow(Base):
             tmp = pickle.dumps(exc)
         except Exception:
             exc = Exception(str(exc))
-        self.me.exception = exc
-        self.me.status = ExecStatus.ERROR
-        self.me.updated_ts = datetime.datetime.now().astimezone()
-        logging.debug(f"Workflow {self.me.name!r} could not be executed due to exception {exc}")
+        self.exception = exc
+        self.status = ExecStatus.ERROR
+        self.updated_ts = datetime.datetime.now().astimezone()
+        logging.debug(f"Workflow {self.name!r} could not be executed due to exception {exc}")
         return exc
 
-    def set_me_status1(self, me_status: ExecStatus):
-        self.me.updated_ts = datetime.datetime.now().astimezone()
-        self.me.status = me_status
-        logging.debug(f"Workflow {self.me.name!r} set to status {me_status}")
-
-    def set_me_status2(self, me_status: ExecStatus, status, context):
-        self.me.updated_ts = datetime.datetime.now().astimezone()
-        self.me.status = me_status
+    def set_status1(self, status: ExecStatus):
+        self.updated_ts = datetime.datetime.now().astimezone()
         self.status = status
+        logging.debug(f"Workflow {self.name!r} set to status {status}")
+
+    def set_status2(self, status: ExecStatus, state, context):
+        self.updated_ts = datetime.datetime.now().astimezone()
+        self.status = status
+        self.state = state
         self.context = context
-        logging.debug(f"Workflow {self.me.name!r} set to status {me_status}")
+        logging.debug(f"Workflow {self.name!r} set to status {status}")
 
     def set_task_output(self, output, status=None):
-        t = self.tasks[-1]
+        t = self.last
         t.output = output
         t.status = ExecStatus.DONE
         t.updated_ts = datetime.datetime.now().astimezone()
         t.owner = None
-        self.me.updated_ts = datetime.datetime.now().astimezone()
+        self.updated_ts = datetime.datetime.now().astimezone()
         if status is not None:
-            self.me.status = status
+            self.status = status
         logging.debug(f"Task {t.name!r} was successfully executed")
         return True
 
@@ -269,68 +298,68 @@ class Workflow(Base):
             tmp = pickle.dumps(exc)
         except Exception:
             exc = Exception(str(exc))
-        t = self.tasks[-1]
+        t = self.last
         t.exception = exc
         t.status = ExecStatus.EXCEPTION
         t.owner = None
         t.updated_ts = datetime.datetime.now().astimezone()
-        self.me.updated_ts = datetime.datetime.now().astimezone()
+        self.updated_ts = datetime.datetime.now().astimezone()
         logging.debug(f"Task {t.name!r} raised exception {exc}")
         return exc
 
     def set_task_status(self, status: ExecStatus):
-        t = self.tasks[-1]
+        t = self.last
         t.updated_ts = datetime.datetime.now().astimezone()
         t.status = status
 
-    def task_retry(self, status=None):
-        t = self.tasks[-1]
+    def task_retry(self, status: ExecStatus=None):
+        t = self.last
         if t.status in [ExecStatus.EXCEPTION]:
             del self.tasks[-1]
-            self.me.updated_ts = datetime.datetime.now().astimezone()
+            self.updated_ts = datetime.datetime.now().astimezone()
             if status is not None:
-                self.me.status = status
+                self.status = status
             return True
         return False
 
     def task_restart(self):
-        t = self.tasks[-1]
+        t = self.last
         if t.status in [ExecStatus.EXECUTING]:
             t.status = ExecStatus.READY
             t.updated_ts = datetime.datetime.now().astimezone()
-            self.me.updated_ts = datetime.datetime.now().astimezone()
+            self.updated_ts = datetime.datetime.now().astimezone()
             return True
         return False
 
     def task_lock(self, owner):
-        t = self.tasks[-1]
+        t = self.last
         if t.status in [ExecStatus.SUSPENDED]:
             t.status = ExecStatus.LOCKED
             t.updated_ts = datetime.datetime.now().astimezone()
             t.owner = owner
-            self.me.updated_ts = datetime.datetime.now().astimezone()
+            self.updated_ts = datetime.datetime.now().astimezone()
             return True
         return False
 
     def task_release(self, owner):
-        t = self.tasks[-1]
+        t = self.last
         if t.status in [ExecStatus.LOCKED] and (owner is None or t.owner==owner):
             t.status = ExecStatus.SUSPENDED
             t.updated_ts = datetime.datetime.now().astimezone()
             t.owner = None
-            self.me.updated_ts = datetime.datetime.now().astimezone()
+            self.updated_ts = datetime.datetime.now().astimezone()
             return True
         return False
 
-    def task_abort(self, status=None):
-        t = self.tasks[-1]
+    def task_abort(self, status: ExecStatus=None):
+        t = self.last
         if t.status in [ExecStatus.SUSPENDED, ExecStatus.EXCEPTION]:
             t.status = ExecStatus.ABORTED
             t.updated_ts = datetime.datetime.now().astimezone()
             t.owner = ""
-            self.me.updated_ts = datetime.datetime.now().astimezone()
+            self.updated_ts = datetime.datetime.now().astimezone()
             if status is not None:
-                self.me.status = status
+                self.status = status
             return True
         return False
 

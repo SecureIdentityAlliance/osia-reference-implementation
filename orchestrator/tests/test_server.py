@@ -74,8 +74,8 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            assert res['status'] == 'INSERTED'
-            assert res['me']['status'] == 'SUSPENDED'
+            assert res['state'] == 'INSERTED'
+            assert res['status'] == 'SUSPENDED'
 
         # use workflow id to resume
         with requests.post(self.url+'v1/orchestrator/'+id+'/resume', json="OK", **get_ssl_context()) as r:
@@ -86,10 +86,10 @@ class TestNominal(TestOrchestrator):
             assert 200 == r.status_code
             res = r.json()
             logging.debug(res)
-            assert res['me']['status'] == 'DONE'
-            assert res['status'] == 'TERMINATED'
+            assert res['status'] == 'DONE'
+            assert res['state'] == 'TERMINATED'
 
-        with requests.get(self.url+'v1/orchestrator', params=dict(exec_status='DONE', status='TERMINATED', UIN="RES_WKF_ID"), **get_ssl_context()) as r:
+        with requests.get(self.url+'v1/orchestrator', params=dict(status='DONE', state='TERMINATED', UIN="RES_WKF_ID"), **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
             assert len(res) == 1
@@ -114,8 +114,8 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            assert res['status'] == 'INSERTED'
-            assert res['me']['status'] == 'SUSPENDED'
+            assert res['state'] == 'INSERTED'
+            assert res['status'] == 'SUSPENDED'
 
         with requests.post(self.url+'v1/orchestrator/'+'tid'+'/resume', json="OK", **get_ssl_context()) as r:
             assert 404 == r.status_code
@@ -129,8 +129,8 @@ class TestNominal(TestOrchestrator):
             assert 200 == r.status_code
             res = r.json()
             logging.debug(res)
-            assert res['me']['status'] == 'DONE'
-            assert res['status'] == 'TERMINATED'
+            assert res['status'] == 'DONE'
+            assert res['state'] == 'TERMINATED'
 
     def test_bad_workflow_name(self):
         data = dict(
@@ -158,7 +158,7 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            assert res['me']['status'] == 'EXCEPTION'
+            assert res['status'] == 'EXCEPTION'
 
         with requests.get(self.url+'v1/orchestrator/tasks', params={'status':'EXCEPTION'}, **get_ssl_context()) as r:
             assert 200 == r.status_code
@@ -175,8 +175,8 @@ class TestNominal(TestOrchestrator):
             assert 200 == r.status_code
             res = r.json()
             logging.debug(res)
-            assert res['me']['status'] == 'DONE'
-            assert res['status'] == 'TERMINATED'
+            assert res['status'] == 'DONE'
+            assert res['state'] == 'TERMINATED'
         testcusto.TestACT.ERROR = True
 
     def test_worker_executing(self):
@@ -192,8 +192,8 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            logging.debug(f"Updated TS: {res['me']['updated_ts']}")
-            assert res['me']['status'] == 'EXECUTING'
+            logging.debug(f"Updated TS: {res['updated_ts']}")
+            assert res['status'] == 'EXECUTING'
 
         # Kill it
         server.TG.cancel(id)
@@ -203,8 +203,8 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            logging.debug(f"Updated TS: {res['me']['updated_ts']}")
-            assert res['me']['status'] == 'EXECUTING'
+            logging.debug(f"Updated TS: {res['updated_ts']}")
+            assert res['status'] == 'EXECUTING'
 
         # and finished 3s after (3s = timer duration in the workflow, 1s for execution margin)
         time.sleep(4.0)
@@ -212,8 +212,8 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            logging.debug(f"Updated TS: {res['me']['updated_ts']}")
-            assert res['me']['status'] == 'DONE'
+            logging.debug(f"Updated TS: {res['updated_ts']}")
+            assert res['status'] == 'DONE'
             assert res['tasks'][-1]['name'] == 'sleep'
 
         server.EXEC_MAX_TIME = 3600
@@ -238,15 +238,15 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id1, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         with requests.get(self.url+'v1/orchestrator/'+id2, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         with requests.get(self.url+'v1/orchestrator/'+id3, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         assert len(s)==3
         s.sort()
         assert s[0]=='EXECUTING'
@@ -258,15 +258,15 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id1, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         with requests.get(self.url+'v1/orchestrator/'+id2, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         with requests.get(self.url+'v1/orchestrator/'+id3, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         assert len(s)==3
         s.sort()
         assert s[0]=='DONE'
@@ -278,15 +278,15 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id1, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         with requests.get(self.url+'v1/orchestrator/'+id2, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         with requests.get(self.url+'v1/orchestrator/'+id3, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            s.append(res['me']['status'])
+            s.append(res['status'])
         assert len(s)==3
         s.sort()
         assert s[0]=='DONE'
@@ -306,8 +306,8 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            logging.debug(f"Updated TS: {res['me']['updated_ts']}")
-            assert res['me']['status'] == 'ERROR'
+            logging.debug(f"Updated TS: {res['updated_ts']}")
+            assert res['status'] == 'ERROR'
 
     def test_ping(self):
         data = dict(
@@ -335,8 +335,8 @@ class TestNominal(TestOrchestrator):
             assert 200 == r.status_code
             res = r.json()
             logging.debug(res)
-            assert res['me']['status'] == 'DONE'
             assert res['status'] == 'DONE'
+            assert res['state'] == 'DONE'
             assert res['context'] == dict(ok=1)
 
         with requests.delete(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
@@ -359,7 +359,7 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            assert res['me']['status'] == 'SUSPENDED'
+            assert res['status'] == 'SUSPENDED'
 
         # Lock
         with requests.post(self.url+'v1/orchestrator/'+id+'/lock', params=dict(owner="TEST"), **get_ssl_context()) as r:
@@ -367,7 +367,7 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            assert res['me']['status'] == 'SUSPENDED'
+            assert res['status'] == 'SUSPENDED'
             assert res['tasks'][-1]['status'] == 'LOCKED'
             assert res['tasks'][-1]['owner'] == "TEST"
 
@@ -380,7 +380,7 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            assert res['me']['status'] == 'SUSPENDED'
+            assert res['status'] == 'SUSPENDED'
             assert res['tasks'][-1]['status'] == 'SUSPENDED'
             assert res['tasks'][-1]['owner'] == None
 
@@ -397,8 +397,8 @@ class TestNominal(TestOrchestrator):
             assert 200 == r.status_code
             res = r.json()
             logging.debug(res)
-            assert res['me']['status'] == 'DONE'
             assert res['status'] == 'DONE'
+            assert res['state'] == 'DONE'
             assert res['context'] == dict(ok=1)
 
     def test_abort_by_workflow_id(self):
@@ -416,8 +416,8 @@ class TestNominal(TestOrchestrator):
         with requests.get(self.url+'v1/orchestrator/'+id, **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
-            assert res['status'] == 'INSERTED'
-            assert res['me']['status'] == 'SUSPENDED'
+            assert res['state'] == 'INSERTED'
+            assert res['status'] == 'SUSPENDED'
 
         # use workflow id to abort
         with requests.post(self.url+'v1/orchestrator/'+id+'/abort', **get_ssl_context()) as r:
@@ -428,11 +428,11 @@ class TestNominal(TestOrchestrator):
             assert 200 == r.status_code
             res = r.json()
             logging.debug(res)
-            assert res['me']['status'] == 'ABORTED'
+            assert res['status'] == 'ABORTED'
             assert res['tasks'][-1]['status'] == 'ABORTED'
-            assert res['status'] == 'INSERTED'
+            assert res['state'] == 'INSERTED'
 
-        with requests.get(self.url+'v1/orchestrator', params=dict(exec_status='ABORTED', status='INSERTED'), **get_ssl_context()) as r:
+        with requests.get(self.url+'v1/orchestrator', params=dict(status='ABORTED', state='INSERTED'), **get_ssl_context()) as r:
             assert 200 == r.status_code
             res = r.json()
             assert len(res) == 1

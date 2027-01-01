@@ -28,12 +28,9 @@ class TestNominal(unittest.TestCase):
         with Session(self.engine) as session:
             w1 = orchestrator.model.Workflow(
                 id='0001',
-                status="INIT",
-                me=orchestrator.model.Task(
-                                id='ME_0001',
-                                name="TEST",
-                                status=ExecStatus.READY,
-                            ),
+                state="INIT",
+                name="TEST",
+                status=ExecStatus.READY,
                 tasks=[
                     orchestrator.model.Task(
                                 id='0001',
@@ -49,13 +46,13 @@ class TestNominal(unittest.TestCase):
             session.commit()
 
             assert session.query(orchestrator.model.Workflow).count()==1
-            assert session.query(orchestrator.model.Task).count()==2
+            assert session.query(orchestrator.model.Task).count()==1
 
             # Read + update
             w2 = orchestrator.model.Workflow.find_by_id(session, '0001')
-            assert w2.me.status == ExecStatus.READY
-            w2.me.status = ExecStatus.DONE
-            w2.status = "UPDATED"
+            assert w2.status == ExecStatus.READY
+            w2.status = ExecStatus.DONE
+            w2.state = "UPDATED"
             w2.tasks.append(
                 orchestrator.model.Task(
                             id='0002',
@@ -66,17 +63,38 @@ class TestNominal(unittest.TestCase):
                             updated_ts=datetime.datetime.now().astimezone(),
                         )
             )
+            session.flush()
+            w2.last_id = w2.tasks[-1].id
             session.commit()
 
             assert session.query(orchestrator.model.Workflow).count()==1
-            assert session.query(orchestrator.model.Task).count()==3
+            assert session.query(orchestrator.model.Task).count()==2
             w3 = orchestrator.model.Workflow.find_by_id(session, '0001')
-            assert w3.me.status == ExecStatus.DONE
-            assert w3.status == "UPDATED"
+            assert w3.status == ExecStatus.DONE
+            assert w3.state == "UPDATED"
+            assert w3.last.status == ExecStatus.READY
             assert len(w3.tasks)==2
+            w3.last.status = ExecStatus.DONE
+            session.commit()
 
+            w4 = orchestrator.model.Workflow.find_by_id(session, '0001')
+            assert w4.status == ExecStatus.DONE
+            assert w4.state == "UPDATED"
+            assert w4.last.status == ExecStatus.DONE
+            assert w4.tasks[-1].status == ExecStatus.DONE
+            assert len(w4.tasks)==2
 
-            session.delete(w3)
+            t = w4.add_task("0003", "add_task", [], {})
+            session.add(t)
+            session.commit()
+
+            w5 = orchestrator.model.Workflow.find_by_id(session, '0001')
+            assert w5.status == ExecStatus.DONE
+            assert w5.last.status == ExecStatus.EXECUTING
+            assert w5.tasks[-1].status == ExecStatus.EXECUTING
+            assert len(w5.tasks)==3
+
+            session.delete(w5)
             session.commit()
 
             assert session.query(orchestrator.model.Workflow).count()==0

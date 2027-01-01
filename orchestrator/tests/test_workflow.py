@@ -25,7 +25,7 @@ class TestNominal(unittest.TestCase):
         asyncio.run(self.atest_standard('1'))
         with Session(orchestrator.engine) as session:
             assert session.query(orchestrator.model.Workflow).count()==2
-            assert session.query(orchestrator.model.Task).count()==10
+            assert session.query(orchestrator.model.Task).count()==8
 
         testcusto.TestACT.ERROR = True
         orchestrator.workflow.ProxyFactory = ProxyFactoryMem
@@ -33,7 +33,7 @@ class TestNominal(unittest.TestCase):
         # No change in what we have in the db
         with Session(orchestrator.engine) as session:
             assert session.query(orchestrator.model.Workflow).count()==2
-            assert session.query(orchestrator.model.Task).count()==10
+            assert session.query(orchestrator.model.Task).count()==8
 
         # Restore default conf for next tests
         testcusto.TestACT.ERROR = True
@@ -45,9 +45,9 @@ class TestNominal(unittest.TestCase):
         await b.init(UIN='AAA')
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='INSERTED'
-        assert len(b.be.tasks)==3
-        assert b.be.me.status==ExecStatus.SUSPENDED
+        assert b.state=='INSERTED'
+        assert len(b.be.get_stack())==3
+        assert b.be.status==ExecStatus.SUSPENDED
         logging.info(f"\n{b}")
 
         # Result is available
@@ -56,9 +56,9 @@ class TestNominal(unittest.TestCase):
         await b.resume('DONE')
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='VERIFIED'
-        assert len(b.be.tasks)==4
-        assert b.be.me.status==ExecStatus.EXCEPTION
+        assert b.state=='VERIFIED'
+        assert len(b.be.get_stack())==4
+        assert b.be.status==ExecStatus.EXCEPTION
         logging.info(f"\n{b}")
 
         # Retry error
@@ -68,10 +68,10 @@ class TestNominal(unittest.TestCase):
         await b.retry()
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='TERMINATED'
-        assert len(b.be.tasks)==8
-        assert b.be.me.status==ExecStatus.DONE
-        assert b.be.me.output==10
+        assert b.state=='TERMINATED'
+        assert len(b.be.get_stack())==8
+        assert b.be.status==ExecStatus.DONE
+        assert b.be.output==10
         logging.info(f"\n{b}")
 
         logging.info("======================")
@@ -80,6 +80,7 @@ class TestNominal(unittest.TestCase):
         asyncio.create_task(b.execute())
         await asyncio.sleep(0.5)
         logging.info(f"\n{b}")
+        assert b.state=='TERMINATED'
 
         # Retry again
         logging.debug("Retry again, should fail")
@@ -97,7 +98,7 @@ class TestNominal(unittest.TestCase):
         await b.init(UIN='AAA', bad=1)
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.be.me.status==ExecStatus.ERROR
+        assert b.be.status==ExecStatus.ERROR
 
 class TestAbort(unittest.TestCase):
     def test_abort(self):
@@ -127,20 +128,21 @@ class TestAbort(unittest.TestCase):
         await b.init(UIN='AAA')
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='INSERTED'
-        assert len(b.be.tasks)==3
-        assert b.be.me.status==ExecStatus.SUSPENDED
+        assert b.state=='INSERTED'
+        assert len(b.be.get_stack())==3
+        assert b.be.status==ExecStatus.SUSPENDED
         logging.info(f"\n{b}")
 
         # Abort the workflow
         logging.info("======================")
         logging.info("Abort execution")
         await b.abort()
+        assert b.state=='INSERTED'
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='ABORTED'
-        assert len(b.be.tasks)==3
-        assert b.be.me.status==ExecStatus.DONE # because the abort was caught and managed
+        assert b.state=='ABORTED'
+        assert len(b.be.get_stack())==3
+        assert b.be.status==ExecStatus.DONE # because the abort was caught and managed
         logging.info(f"\n{b}")
 
     async def atest_abort2(self, id):
@@ -149,17 +151,17 @@ class TestAbort(unittest.TestCase):
         await b.init(UIN='AAA')
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='INSERTED'
-        assert len(b.be.tasks)==3
-        assert b.be.me.status==ExecStatus.SUSPENDED
+        assert b.state=='INSERTED'
+        assert len(b.be.get_stack())==3
+        assert b.be.status==ExecStatus.SUSPENDED
         logging.info(f"\n{b}")
 
         await b.resume('DONE')
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='VERIFIED'
-        assert len(b.be.tasks)==4
-        assert b.be.me.status==ExecStatus.EXCEPTION
+        assert b.state=='VERIFIED'
+        assert len(b.be.get_stack())==4
+        assert b.be.status==ExecStatus.EXCEPTION
 
         # Abort the workflow
         logging.info("======================")
@@ -167,9 +169,9 @@ class TestAbort(unittest.TestCase):
         await b.abort()
         asyncio.create_task(b.execute())
         await asyncio.sleep(2.0)
-        assert b.status=='VERIFIED'             # not changed because not caught
-        assert len(b.be.tasks)==4
-        assert b.be.me.status==ExecStatus.ABORTED # because the abort was NOT caught and managed
+        assert b.state=='VERIFIED'             # not changed because not caught
+        assert len(b.be.get_stack())==4
+        assert b.be.status==ExecStatus.ABORTED # because the abort was NOT caught and managed
         logging.info(f"\n{b}")
 
 if __name__ == '__main__':

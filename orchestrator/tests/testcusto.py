@@ -71,7 +71,7 @@ class TestACT:
 @Workflow.workflow(name="testcusto.TestWKF")
 class TestWKF(Workflow):
     async def run(self, UIN):
-        self.status = 'INIT'
+        self.state = 'INIT'
 
         test_act = TestACT()
         try:
@@ -79,15 +79,15 @@ class TestWKF(Workflow):
         except:
             logging.info("Received an exception, ignoring it")
         await test_act.insert(UIN)
-        self.status = 'INSERTED'
+        self.state = 'INSERTED'
         try:
             await test_act.verif(UIN)
         except Workflow.AbortException:
-            self.status = 'ABORTED'
+            self.state = 'ABORTED'
             return 0
-        self.status = 'VERIFIED'
+        self.state = 'VERIFIED'
         total = await self.reusable_stuff()
-        self.status = 'TERMINATED'
+        self.state = 'TERMINATED'
         return total
 
     async def reusable_stuff(self):
@@ -100,37 +100,37 @@ class TestWKF(Workflow):
 @Workflow.workflow(name="testcusto.Simple")
 class Simple(Workflow):
     async def run(self, UIN):
-        self.status = 'INIT'
+        self.state = 'INIT'
 
         test_act = TestACT(os.environ['TEST_URL']+'test_call/')
         data = await test_act.test_call(UIN, {"test":0}, self.id)
         await test_act.insert(UIN)
-        self.status = 'INSERTED'
+        self.state = 'INSERTED'
         self.context = dict(UIN=UIN)
 
         ret = await test_act.verif(UIN)
-        self.status = 'TERMINATED'
+        self.state = 'TERMINATED'
         return ret
 
 @Workflow.workflow(name="testcusto.SimpleWithError")
 class SimpleWithError(Workflow):
     async def run(self, UIN):
-        self.status = 'INIT'
+        self.state = 'INIT'
 
         test_act = TestACT(os.environ['TEST_URL']+'test_call/')
         data = await test_act.test_call(UIN, {"test":0}, self.id)
         await test_act.insert(UIN)
-        self.status = 'INSERTED'
+        self.state = 'INSERTED'
 
         await test_act.test_error(1)
 
-        self.status = 'TERMINATED'
+        self.state = 'TERMINATED'
 
 @Workflow.workflow(name="testcusto.SleepLong")
 class SleepLong(Workflow):
     async def run(self):
-        self.status = 'INIT'
+        self.state = 'INIT'
 
         test_act = TestACT(os.environ['TEST_URL']+'test_call/')
         await test_act.sleep(3.0)
-        self.status = 'TERMINATED'
+        self.state = 'TERMINATED'

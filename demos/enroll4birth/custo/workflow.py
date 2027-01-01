@@ -68,7 +68,7 @@ class parentEnrollment(Workflow):
         )
         await abis.createEncounter(transaction_id, uin, identity_id, encounter)
 
-        self.status = 'INSERTED'
+        self.state = 'INSERTED'
 
         # await enr.deleteEnrollment(transaction_id, enrollment_id)
 
@@ -99,7 +99,7 @@ class deleteEnrollment(Workflow):
         abis = osia.ABIS(os.environ['ABIS_URL'])
         await abis.deleteAll(transaction_id, uin)
 
-        self.status = 'DELETED'
+        self.state = 'DELETED'
 
 #______________________________________________________________________________
 # Workflow for child registration and credential creation
@@ -111,7 +111,7 @@ class liveBirth(Workflow):
         enrollment_id = enrollmentId
 
         # Populate context for portal
-        self.status = 'STARTED'
+        self.state = 'STARTED'
         self.context = {}
         self.context['UIN'] = uin
 
@@ -158,7 +158,7 @@ class liveBirth(Workflow):
         )
         await abis.createEncounter(transaction_id, uin, identity_id, encounter)
 
-        self.status = 'INSERTED'
+        self.state = 'INSERTED'
 
         parent_uin = enrollment['biographicData'].get('parentUIN', None)
         if parent_uin:
@@ -184,6 +184,6 @@ class liveBirth(Workflow):
 
         cms = osia.CMS(os.environ['CMS_URL'])
         await cms.createCredentialRequest(transaction_id, identity_id, request)
-        self.status = 'ISSUED'
+        self.state = 'ISSUED'
 
         # await enr.deleteEnrollment(transaction_id, enrollment_id)

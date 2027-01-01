@@ -126,7 +126,7 @@ services:
       - UIN_URL=http://uin:8080/
       - PR_URL=http://pr:8080/
     ports:
-      - "8100:8080"
+      - "9100:8080"
 #   prom:
 #     image: ${D4R6Y}prom/prometheus:v3.13.1-distroless
 #     volumes:

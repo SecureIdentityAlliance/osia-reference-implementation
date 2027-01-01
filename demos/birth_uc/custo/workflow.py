@@ -15,7 +15,7 @@ class liveBirth(Workflow):
         transaction_id = transactionId
 
         # Populate context for portal
-        self.status = 'STARTED'
+        self.state = 'STARTED'
         self.context = {}
         self.context['UIN'] = uin
 
@@ -46,5 +46,5 @@ class liveBirth(Workflow):
         identity_id = await pr.createIdentity(transaction_id, uin, None, identity)
         await pr.defineReference(transaction_id, uin, identity_id)
 
-        self.status = 'INSERTED'
+        self.state = 'INSERTED'
 
